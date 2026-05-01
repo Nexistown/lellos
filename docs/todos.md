@@ -22,13 +22,13 @@ Fases ordenadas por dependência. Concluir uma antes de avançar para a próxima
 
 Pré-requisito de todo o resto. Sem persistência real, controllers seguem stub.
 
-- [ x ] Models concretos em `source/app/models/`:
-  - [ x ] `Customer`, `Category`, `Product`, `PizzaSize`
-  - [ x ] `Order`, `OrderItem`, `Payment`
-  - [ x ] `BusinessHour`, `Setting`
-  - [ x ] `AdminUser`, `Session`
-- [ ] Seeders mínimos (categorias, pizza_sizes, settings, 1 admin_user) — script `scripts/seed.py` ou migration de dados
-- [ ] Task `poe seed` para popular DB local
+- [x] Models concretos em `source/app/models/`:
+  - [x] `Customer`, `Category`, `Product`, `PizzaSize`
+  - [x] `Order`, `OrderItem`, `Payment`
+  - [x] `BusinessHour`, `Setting`
+  - [x] `AdminUser`, `Session`
+- [x] Seeders mínimos (categorias, pizza_sizes, settings, 1 admin_user) — script `scripts/seed.py` ou migration de dados
+- [x] Task `poe seed` para popular DB local
 
 ---
 

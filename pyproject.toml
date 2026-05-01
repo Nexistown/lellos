@@ -21,6 +21,7 @@ dev = [
     "alembic>=1.13.0",
     "sqlalchemy>=2.0.0",
     "pymysql>=1.1.0",
+    "faker>=40.15.0",
 ]
 
 [tool.poe.tasks]
@@ -29,6 +30,7 @@ dev = [
   db-down = "docker compose down"
   migrate = "alembic upgrade head"
   create-admin = "python -m scripts.create_admin"
+  seed = "python -m scripts.seed"
 
 [tool.poe.tasks.dev]
   sequence = ["db-up", "migrate", "dev-server"]
