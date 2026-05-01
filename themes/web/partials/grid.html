@@ -1,0 +1,24 @@
+<div class="grid" x-show="filteredItems.length > 0">
+  <template x-for="item in filteredItems" :key="item.id">
+    <div class="card" @click="openProduct(item, activeCategory)">
+
+      <div class="img-box" :style="`background:${imageBg(item.image)};height:160px;`">
+        <div class="img-stripe"></div>
+        <span class="img-emoji" x-text="imageEmoji(item.image)"></span>
+        <span class="img-label">foto do produto</span>
+        <span style="position:absolute;top:8px;left:8px;" x-show="item.popular">
+          <span class="badge"><i class="ph-fill ph-star" style="font-size:10px;"></i> Popular</span>
+        </span>
+      </div>
+
+      <div class="card-body">
+        <div class="card-name" x-text="item.name"></div>
+        <div class="card-desc" x-text="item.description"></div>
+        <div class="card-footer">
+          <span class="card-price" x-text="displayPrice(item, activeCategory)"></span>
+          <div class="add-btn">+</div>
+        </div>
+      </div>
+    </div>
+  </template>
+</div>

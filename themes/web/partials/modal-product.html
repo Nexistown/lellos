@@ -1,0 +1,98 @@
+<div class="overlay" x-show="selectedItem" x-transition.opacity
+  @click.self="selectedItem = null" style="display:none;">
+  <div class="sheet" x-show="selectedItem" x-transition:enter="transition ease-out duration-200"
+    x-transition:enter-start="transform translate-y-full" x-transition:enter-end="transform translate-y-0"
+    x-transition:leave="transition ease-in duration-150"
+    x-transition:leave-start="transform translate-y-0" x-transition:leave-end="transform translate-y-full">
+
+    <div class="img-box" style="height:180px;flex-shrink:0;position:relative;"
+      :style="selectedItem ? `background:${imageBg(selectedItem.image)};height:180px;flex-shrink:0;` : ''">
+      <div class="img-stripe"></div>
+      <span style="font-size:4em;z-index:1;" x-text="selectedItem ? imageEmoji(selectedItem.image) : ''"></span>
+      <button class="close-btn"
+        style="position:absolute;top:12px;right:12px;background:rgba(0,0,0,0.4);color:white;z-index:2;"
+        @click="selectedItem = null"><i class="ph ph-x"></i></button>
+      <span style="position:absolute;top:12px;left:12px;z-index:2;" x-show="selectedItem && selectedItem.popular">
+        <span class="badge"><i class="ph-fill ph-star" style="font-size:10px;"></i> Popular</span>
+      </span>
+    </div>
+
+    <div class="sheet-scroll">
+      <template x-if="selectedItem">
+        <div>
+          <h2 style="font-family:var(--font-h);font-weight:800;font-size:20px;margin-bottom:4px;" x-text="selectedItem.name"></h2>
+          <p style="font-size:14px;color:#666;margin-bottom:20px;line-height:1.5;" x-text="selectedItem.description"></p>
+
+          <template x-if="selectedCat === 'pizzas'">
+            <div style="margin-bottom:20px;">
+              <div class="section-label">Tamanho</div>
+              <div class="sizes">
+                <template x-for="s in MENU_DATA.pizzas.sizes" :key="s.key">
+                  <button class="size-btn" :class="selectedSize === s.key ? 'active' : ''"
+                    @click="selectedSize = s.key">
+                    <span class="size-name" x-text="s.label"></span>
+                    <span class="size-price" x-text="fmt(selectedItem.basePrice * s.multiplier)"></span>
+                  </button>
+                </template>
+              </div>
+            </div>
+          </template>
+
+          <template x-if="selectedCat === 'pizzas'">
+            <div style="margin-bottom:20px;">
+              <div class="toggle-row">
+                <div class="section-label" style="margin:0;">Meio a Meio?</div>
+                <button class="toggle-track" :class="isHalfHalf ? 'on' : ''"
+                  @click="isHalfHalf = !isHalfHalf; halfItem = null;">
+                  <div class="toggle-thumb"></div>
+                </button>
+              </div>
+
+              <div x-show="isHalfHalf">
+                <p class="half-note">Escolha o segundo sabor. O preço será do sabor mais caro.</p>
+                <input class="half-search" type="search" placeholder="Buscar sabor..."
+                  x-model="searchHalf" />
+                <div class="half-list">
+                  <template x-for="p in filteredHalfPizzas" :key="p.id">
+                    <button class="half-item" :class="halfItem && halfItem.id === p.id ? 'selected' : ''"
+                      @click="halfItem = p">
+                      <div class="img-box" :style="`background:${imageBg(p.image)};width:40px;height:40px;border-radius:8px;flex-shrink:0;`">
+                        <div class="img-stripe"></div>
+                        <span style="font-size:1.2em;z-index:1;" x-text="imageEmoji(p.image)"></span>
+                      </div>
+                      <div>
+                        <div class="half-item-name" x-text="p.name"></div>
+                        <div class="half-item-price" x-text="fmt(p.basePrice * (selectedSizeObj ? selectedSizeObj.multiplier : 1))"></div>
+                      </div>
+                      <span x-show="halfItem && halfItem.id === p.id"
+                        style="color:var(--red);font-size:18px;margin-left:auto;"><i class="ph ph-check"></i></span>
+                    </button>
+                  </template>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </template>
+    </div>
+
+    <div class="sheet-footer">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+        <div class="qty">
+          <button class="qty-minus" @click="qty = Math.max(1, qty - 1)" :disabled="qty <= 1">−</button>
+          <span class="qty-num" x-text="qty"></span>
+          <button class="qty-plus" @click="qty++">+</button>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:12px;color:#999;">Total</div>
+          <div style="font-family:var(--font-h);font-weight:800;font-size:20px;color:var(--red);" x-text="fmt(unitPrice * qty)"></div>
+        </div>
+      </div>
+      <button class="btn-primary" @click="addToCart()"
+        :disabled="!canAddToCart"
+        x-text="selectedCat === 'pizzas' && isHalfHalf && !halfItem ? 'Escolha o 2º sabor' : 'Adicionar ao Carrinho'">
+      </button>
+    </div>
+
+  </div>
+</div>

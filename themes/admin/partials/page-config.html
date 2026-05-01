@@ -1,0 +1,72 @@
+<div x-show="page === 'config'">
+  <div class="config-section">
+    <h3><i class="ph ph-credit-card"></i> Pagamento</h3>
+    <div class="form-group">
+      <label class="form-label">Link do Mercado Pago</label>
+      <input class="form-input" type="url" x-model="config.mpUrl" placeholder="https://www.mercadopago.com.br/checkout/..." />
+      <div class="form-hint">Cole aqui o link de preferência gerado no painel do Mercado Pago.</div>
+    </div>
+  </div>
+
+  <div class="config-section">
+    <h3><i class="ph ph-motorcycle"></i> Delivery</h3>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Banner do cardápio</label>
+        <input class="form-input" type="text" x-model="config.banner" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Valor mínimo p/ entrega grátis</label>
+        <input class="form-input" type="number" x-model="config.freeDeliveryMin" placeholder="60" />
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Taxa de entrega (R$)</label>
+        <input class="form-input" type="number" x-model="config.deliveryFee" placeholder="0" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tempo estimado (min)</label>
+        <input class="form-input" type="text" x-model="config.deliveryTime" placeholder="40-60" />
+      </div>
+    </div>
+  </div>
+
+  <div class="config-section">
+    <h3><i class="ph ph-clock"></i> Horário de Funcionamento</h3>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <template x-for="h in config.hours" :key="h.day">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <div style="width:110px;font-size:13px;font-weight:600;" x-text="h.day"></div>
+          <button class="toggle" :class="h.open ? 'on' : ''" @click="h.open = !h.open"></button>
+          <template x-if="h.open">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <input class="form-input" type="time" x-model="h.from" style="width:120px;" />
+              <span style="color:var(--muted);">até</span>
+              <input class="form-input" type="time" x-model="h.to" style="width:120px;" />
+            </div>
+          </template>
+          <span x-show="!h.open" style="font-size:13px;color:var(--muted);">Fechado</span>
+        </div>
+      </template>
+    </div>
+  </div>
+
+  <div class="config-section">
+    <h3><i class="ph ph-device-mobile"></i> Contato</h3>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">WhatsApp</label>
+        <input class="form-input" type="tel" x-model="config.whatsapp" placeholder="(11) 99999-9999" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Instagram</label>
+        <input class="form-input" type="text" x-model="config.instagram" placeholder="@lellos.pizzaria" />
+      </div>
+    </div>
+  </div>
+
+  <button class="btn btn-primary" style="padding:12px 28px;font-size:15px;">
+    <i class="ph ph-floppy-disk"></i> Salvar Configurações
+  </button>
+</div>

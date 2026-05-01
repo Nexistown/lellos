@@ -1,0 +1,7 @@
+<div class="section-head">
+  <h2 x-text="searchQuery
+    ? `Resultados para &quot;${searchQuery}&quot;`
+    : currentCat.icon + ' ' + currentCat.label">
+  </h2>
+  <span x-text="filteredItems.length + ' itens'"></span>
+</div>

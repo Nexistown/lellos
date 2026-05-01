@@ -1,0 +1,9 @@
+<div class="pills">
+  <template x-for="key in categoryKeys" :key="key">
+    <button class="pill"
+      :class="activeCategory === key && !searchQuery ? 'active' : ''"
+      @click="setCategory(key)"
+      x-text="MENU_DATA[key].icon + ' ' + MENU_DATA[key].label">
+    </button>
+  </template>
+</div>

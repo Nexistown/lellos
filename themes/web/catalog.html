@@ -1,0 +1,24 @@
+{% extends "web/_theme.html" %}
+
+{% block title %}Lello's Esfiharia e Pizzaria{% endblock %}
+{% block body_class %}page-catalog{% endblock %}
+
+{% block content %}
+<div x-data="app()">
+  {% include "web/partials/header.html" %}
+  {% include "web/partials/banner.html" %}
+
+  <div class="page" :class="cartCount > 0 ? 'spacer-pb' : ''">
+    {% include "web/partials/search.html" %}
+    {% include "web/partials/pills.html" %}
+    {% include "web/partials/section-head.html" %}
+    {% include "web/partials/grid.html" %}
+    {% include "web/partials/empty.html" %}
+  </div>
+
+  {% include "web/partials/cart-bar.html" %}
+  {% include "web/partials/modal-product.html" %}
+  {% include "web/partials/modal-cart.html" %}
+  {% include "web/partials/modal-checkout.html" %}
+</div>
+{% endblock %}

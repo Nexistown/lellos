@@ -1,0 +1,58 @@
+<div class="overlay" x-show="showCheckout" x-transition.opacity
+  @click.self="showCheckout = false" style="display:none;z-index:600;">
+  <div class="sheet" x-show="showCheckout"
+    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter-start="transform translate-y-full"
+    x-transition:enter-end="transform translate-y-0">
+
+    <div class="sheet-header">
+      <h2>Resumo do Pedido</h2>
+      <button class="close-btn" @click="showCheckout = false"><i class="ph ph-x"></i></button>
+    </div>
+
+    <div class="sheet-scroll">
+      <div class="section-label">Itens do pedido</div>
+      <template x-for="item in cart" :key="item.id">
+        <div class="checkout-summary-item">
+          <div>
+            <span style="font-size:14px;color:#333;" x-text="item.name"></span>
+            <span style="font-size:12px;color:#999;margin-left:6px;" x-show="item.size" x-text="'(' + item.size + ')'"></span>
+            <span style="font-size:12px;color:#999;margin-left:6px;" x-text="'x' + item.qty"></span>
+          </div>
+          <span style="font-family:var(--font-h);font-weight:700;font-size:14px;" x-text="fmt(item.price * item.qty)"></span>
+        </div>
+      </template>
+      <div class="cart-total-row">
+        <span style="font-family:var(--font-h);font-weight:700;font-size:15px;color:#333;">Total</span>
+        <span style="font-family:var(--font-h);font-weight:800;font-size:18px;color:var(--red);" x-text="fmt(cartTotal)"></span>
+      </div>
+
+      <div style="margin-top:20px;">
+        <div class="section-label">Seus dados</div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div>
+            <label class="form-label">Nome</label>
+            <input class="form-input" type="text" placeholder="Seu nome completo" x-model="customerName" />
+          </div>
+          <div>
+            <label class="form-label">Telefone / WhatsApp</label>
+            <input class="form-input" type="tel" placeholder="(11) 99999-9999"
+              x-model="customerPhone" @input="formatPhone($event)" />
+          </div>
+        </div>
+      </div>
+
+      <div class="secure-box">
+        <i class="ph ph-lock" style="font-size:20px;flex-shrink:0;"></i>
+        <div>Você será redirecionado ao <strong>Mercado Pago</strong> para concluir o pagamento com segurança.</div>
+      </div>
+    </div>
+
+    <div class="sheet-footer">
+      <button class="btn-primary" @click="confirmCheckout()" :disabled="!canCheckout">
+        Pagar com Mercado Pago <i class="ph ph-credit-card"></i>
+      </button>
+    </div>
+
+  </div>
+</div>

@@ -1,0 +1,36 @@
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <img src="{{ url_for('shared.assets', path='images/logo.png') }}" alt="Lello's" />
+    <div class="sidebar-brand-text">Admin</div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section">Principal</div>
+    <div class="nav-item" :class="page === 'dashboard' ? 'active' : ''" @click="page = 'dashboard'">
+      <i class="ph ph-squares-four"></i> Dashboard
+    </div>
+    <div class="nav-item" :class="page === 'pedidos' ? 'active' : ''" @click="page = 'pedidos'">
+      <i class="ph ph-receipt"></i> Pedidos
+      <span class="nav-badge" x-text="pendingCount" x-show="pendingCount > 0"></span>
+    </div>
+    <div class="nav-section">Cardápio</div>
+    <div class="nav-item" :class="page === 'produtos' ? 'active' : ''" @click="page = 'produtos'">
+      <i class="ph ph-storefront"></i> Produtos
+    </div>
+    <div class="nav-section">Gestão</div>
+    <div class="nav-item" :class="page === 'relatorios' ? 'active' : ''" @click="page = 'relatorios'">
+      <i class="ph ph-chart-line-up"></i> Relatórios
+    </div>
+    <div class="nav-item" :class="page === 'config' ? 'active' : ''" @click="page = 'config'">
+      <i class="ph ph-gear"></i> Configurações
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="sidebar-user">
+      <div class="avatar">L</div>
+      <div>
+        <div style="color:white;font-weight:700;font-size:13px;">Lello's Admin</div>
+        <div style="font-size:11px;">admin@lellos.com.br</div>
+      </div>
+    </div>
+  </div>
+</aside>

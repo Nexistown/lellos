@@ -1,0 +1,57 @@
+<div x-show="page === 'pedidos'">
+  <div class="card">
+    <div class="card-header" style="flex-wrap:wrap;gap:12px;">
+      <div class="filter-tabs">
+        <template x-for="f in orderFilters" :key="f.key">
+          <button class="filter-tab" :class="orderFilter === f.key ? 'active' : ''"
+            @click="orderFilter = f.key"
+            x-html="`<i class='ph ${f.icon}'></i> ${f.label}`"></button>
+        </template>
+      </div>
+      <div class="search-box">
+        <i class="ph ph-magnifying-glass"></i>
+        <input type="search" placeholder="Buscar pedido ou cliente..." x-model="orderSearch" />
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Pedido</th>
+          <th>Cliente</th>
+          <th>Telefone</th>
+          <th>Itens</th>
+          <th>Total</th>
+          <th>Status</th>
+          <th>Horário</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <template x-for="order in filteredOrders" :key="order.id">
+          <tr>
+            <td><span class="fw-bold" x-text="'#' + order.id"></span></td>
+            <td x-text="order.client"></td>
+            <td class="text-muted" x-text="order.phone"></td>
+            <td x-text="order.items"></td>
+            <td class="fw-bold text-red" x-text="order.total"></td>
+            <td>
+              <select class="form-select" style="padding:4px 8px;font-size:12px;width:auto;"
+                x-model="order.status" @change="updateOrderStatus(order)">
+                <template x-for="s in orderStatuses" :key="s.key">
+                  <option :value="s.key" x-text="s.label"></option>
+                </template>
+              </select>
+            </td>
+            <td class="text-muted" x-text="order.time"></td>
+            <td>
+              <button class="btn btn-ghost btn-sm" @click="openOrder(order)">Detalhes</button>
+            </td>
+          </tr>
+        </template>
+      </tbody>
+    </table>
+    <div style="padding:16px 20px;font-size:13px;color:var(--muted);" x-show="filteredOrders.length === 0">
+      Nenhum pedido encontrado.
+    </div>
+  </div>
+</div>

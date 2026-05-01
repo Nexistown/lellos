@@ -1,0 +1,52 @@
+<div class="modal-overlay" x-show="productModal" x-transition.opacity @click.self="productModal = false" style="display:none;">
+  <div class="modal" x-show="productModal">
+    <div class="modal-header">
+      <h3 x-text="editingProduct.id ? 'Editar Produto' : 'Novo Produto'"></h3>
+      <button class="btn btn-ghost btn-sm" @click="productModal = false"><i class="ph ph-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Nome do produto</label>
+        <input class="form-input" type="text" x-model="editingProduct.name" placeholder="Ex: Esfiha de Carne" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Categoria</label>
+          <select class="form-select" x-model="editingProduct.category">
+            <option value="Esfihas">Esfihas</option>
+            <option value="Pizzas">Pizzas</option>
+            <option value="Combos">Combos</option>
+            <option value="Bebidas">Bebidas</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Preço (R$)</label>
+          <input class="form-input" type="number" step="0.01" x-model="editingProduct.price" placeholder="0,00" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Descrição</label>
+        <textarea class="form-textarea" x-model="editingProduct.description" placeholder="Ingredientes e detalhes do produto..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Foto do Produto</label>
+        <div class="upload-zone" @click="$refs.fileInput.click()">
+          <i class="ph ph-camera" style="font-size:32px;display:block;margin-bottom:8px;"></i>
+          <div class="upload-text">Clique para enviar uma foto</div>
+          <div class="upload-hint">JPG, PNG ou WEBP · máx. 5MB</div>
+        </div>
+        <input type="file" accept="image/*" x-ref="fileInput" style="display:none;" />
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button class="toggle" :class="editingProduct.active ? 'on' : ''" @click="editingProduct.active = !editingProduct.active"></button>
+        <span style="font-size:13px;font-weight:600;" x-text="editingProduct.active ? 'Produto ativo' : 'Produto inativo'"></span>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" @click="productModal = false">Cancelar</button>
+      <button class="btn btn-primary" @click="saveProduct()">
+        <span x-text="editingProduct.id ? 'Salvar alterações' : 'Adicionar produto'"></span>
+      </button>
+    </div>
+  </div>
+</div>

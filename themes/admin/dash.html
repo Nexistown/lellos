@@ -1,0 +1,24 @@
+{% extends "admin/_theme.html" %}
+
+{% block title %}Lello's — Painel Admin{% endblock %}
+
+{% block content %}
+<div class="shell" x-data="admin()">
+  {% include "admin/partials/sidebar.html" %}
+
+  <div class="main">
+    {% include "admin/partials/topbar.html" %}
+
+    <div class="content">
+      {% include "admin/partials/page-dashboard.html" %}
+      {% include "admin/partials/page-pedidos.html" %}
+      {% include "admin/partials/page-produtos.html" %}
+      {% include "admin/partials/page-relatorios.html" %}
+      {% include "admin/partials/page-config.html" %}
+    </div>
+  </div>
+
+  {% include "admin/partials/modal-order.html" %}
+  {% include "admin/partials/modal-product.html" %}
+</div>
+{% endblock %}

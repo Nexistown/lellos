@@ -1,0 +1,182 @@
+# Roadmap de Implementação
+
+Fases ordenadas por dependência. Concluir uma antes de avançar para a próxima evita retrabalho.
+
+---
+
+## Fase 0 — Scaffolding (concluída)
+
+- [x] Estrutura de controllers em `source/app/` (convenção Laravel)
+- [x] Rotas em `main.py` para todos os 23 endpoints de `docs/endpoints.md`
+- [x] Templates Jinja para web (`catalog`, `confirm-purchase`) e admin (`dash`, `login` + partials)
+- [x] CSS dos temas web e admin
+- [x] Migrations Alembic para todo o schema de `docs/database.md` + tabelas `admin_users` e `sessions`
+- [x] `compose.yml` com MariaDB 11 (healthcheck + volume persistente)
+- [x] Tasks via `poethepoet` (`dev`, `db-up`, `db-down`, `migrate`)
+- [x] Página de login do admin (`/admin/login`) com cookie HTTP-only stub
+- [x] `python-dotenv` em deps de produção; `env.py` do Alembic lendo `.env`
+
+---
+
+## Fase 1 — Camada de dados
+
+Pré-requisito de todo o resto. Sem persistência real, controllers seguem stub.
+
+- [ x ] Models concretos em `source/app/models/`:
+  - [ x ] `Customer`, `Category`, `Product`, `PizzaSize`
+  - [ x ] `Order`, `OrderItem`, `Payment`
+  - [ x ] `BusinessHour`, `Setting`
+  - [ x ] `AdminUser`, `Session`
+- [ ] Seeders mínimos (categorias, pizza_sizes, settings, 1 admin_user) — script `scripts/seed.py` ou migration de dados
+- [ ] Task `poe seed` para popular DB local
+
+---
+
+## Fase 2 — Autenticação real do admin
+
+Bloqueia todos os endpoints `/admin/*` antes de implementá-los.
+
+- [ ] Hash de senha com `argon2-cli` ou `passlib[bcrypt]` no `AuthController.login`
+- [ ] Geração de token via `secrets.token_urlsafe(48)` e persistência em `sessions`
+- [ ] Validar credenciais contra `admin_users` (email + hash + active)
+- [ ] Middleware `source/core/middleware/auth.py` que:
+  - Lê cookie `admin_session`
+  - Valida token em `sessions` (não expirado)
+  - Injeta `request.state.admin_user`
+  - Retorna 401/redirect para `/admin/login` se inválido
+- [ ] Aplicar middleware em todas as rotas `/admin/*` exceto `/admin/login`
+- [ ] Renderização de erro no template de login (`error` no contexto)
+- [ ] Job/script de limpeza de sessões expiradas (`scripts/cleanup_sessions.py`) + task `poe cleanup`
+- [ ] Cookie `secure=True` quando `APP_ENV=production`
+
+---
+
+## Fase 3 — Catálogo público (read path)
+
+- [ ] Implementar `MenuController.index` lendo `categories` + `products` + `pizza_sizes` + paletas de imagem
+- [ ] Implementar `ProductController.index` com filtro por `category` (slug)
+- [ ] `Web.index` injeta `menu_json` no template (`<script id="menu-data">`)
+- [ ] Refatorar `themes/web/assets/js/scripts.js` para ler `menu-data` do DOM em vez de importar `data.js`
+- [ ] Endpoint `GET /api/menu` testado contra dados reais
+- [ ] Imagens dos produtos servidas a partir de `shared/assets/images/products/`
+
+---
+
+## Fase 4 — Checkout + Mercado Pago
+
+- [ ] Validar payload do `POST /checkout` com Pydantic
+- [ ] `Web.checkout`:
+  - Upsert em `customers` por `phone`
+  - Cálculo de preço (unit/base × multiplier; meio-a-meio = MAX(base_price))
+  - Insert em `orders` com `status='aguardando'`
+  - Insert em `order_items` com snapshots
+- [ ] Integração Mercado Pago (SDK oficial ou HTTP direto):
+  - `mp_access_token` lido de `settings`
+  - Cria preferência com `back_urls.success` e `external_reference`
+  - Persiste `mp_preference_id` e `mp_init_point` em `orders`
+- [ ] `Web.confirm` busca pedido por `order_id`, mascara telefone, retorna 404 se inexistente
+- [ ] `WebhookController.mercadopago`:
+  - Validar `x-signature` (HMAC)
+  - Buscar payment via API MP
+  - Upsert em `payments` (UNIQUE `provider, external_id`)
+  - Atualizar `orders.status` conforme status do payment
+  - Idempotente (200 mesmo se duplicado)
+- [ ] Trigger ou validação aplicacional: `total = subtotal + delivery_fee`
+
+---
+
+## Fase 5 — Painel admin (writes)
+
+- [ ] `SummaryController.index` — KPIs reais (queries agregadas)
+- [ ] `OrderController` — listagem com filtros (status, q, from, to, paginação) + detalhe + update status/notes
+- [ ] `ProductController` admin — CRUD completo + soft delete (`active=0`)
+- [ ] Upload de imagem (`POST /admin/api/products/{id}/image`):
+  - `multipart/form-data`, validar mime e tamanho (5 MB)
+  - Salvar em `shared/assets/images/products/{id}.{ext}` via `coffeecode-uploader`
+  - Otimizar via `coffeecode-optimizer` + cropper se necessário
+  - Atualizar `products.image_url`
+- [ ] `ReportController` — queries agregadas para `weekly`, `categories`, `top`
+- [ ] `SettingController` — read/update key-value em `settings`
+- [ ] `BusinessHourController` — read/replace dos 7 dias
+- [ ] Conectar Alpine do `dash.html` aos endpoints reais (substituir mocks)
+- [ ] Estados de loading/erro nos modais
+
+---
+
+## Fase 6 — Segurança
+
+Auditoria explícita de cada vetor antes de prod.
+
+- [ ] CSRF tokens em todos POST/PATCH/PUT/DELETE do admin (gerar por sessão, validar no middleware)
+- [ ] Rate limiting no `POST /admin/login` (ex.: `slowapi` — 5/min por IP)
+- [ ] Auditar uso do `aiodatalayer` para garantir queries parametrizadas (sem string interpolation)
+- [ ] Auditar `autoescape` do Jinja em todos os templates; flag explícita em campos `| safe`
+- [ ] Headers de segurança via middleware: `Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`
+- [ ] Validar e sanitizar uploads (mime real via `python-magic`, não só extensão)
+- [ ] Política de senha mínima ao criar `admin_user` (8+ chars, mix)
+- [ ] Logs de tentativas de login (sucesso/falha) para detecção
+- [ ] HTTPS forçado em prod (redirect 301 + HSTS)
+- [ ] Revisão de variáveis de ambiente sensíveis (não logar tokens MP)
+
+---
+
+## Fase 7 — Integrações externas
+
+- [ ] **Mercado Pago (testes):** conta sandbox, `mp_access_token` de teste, fluxo de pagamento end-to-end
+- [ ] **Bot Telegram:**
+  - Criar bot via @BotFather, salvar token em `settings`
+  - Helper `source/support/telegram.py` para envio de mensagem
+  - Notificar admin a cada novo pedido (`status='aguardando'`)
+  - Notificar mudança crítica (`pago`, `cancelado`)
+  - Configurar chat_id de destino em `settings`
+
+---
+
+## Fase 8 — Testes
+
+- [ ] Adicionar `pytest`, `pytest-asyncio`, `httpx` em dev deps
+- [ ] Fixture de DB de teste (DB separado ou transação rollback)
+- [ ] Testes de integração dos endpoints públicos (`/`, `/api/menu`, `/checkout`)
+- [ ] Testes do webhook (mock de payload MP, idempotência)
+- [ ] Testes de auth (login OK, falha, expiração, middleware)
+- [ ] Testes do admin CRUD de produtos
+- [ ] Cobertura mínima de 70% nos paths críticos (checkout, webhook, auth)
+- [ ] Task `poe test` e `poe coverage`
+
+---
+
+## Fase 9 — Deploy
+
+- [ ] `Dockerfile` multi-stage para a app (build + runtime slim)
+- [ ] `compose.prod.yml` com app + db + reverse proxy (Traefik ou Nginx)
+- [ ] Certificado TLS via Let's Encrypt (Traefik resolve auto)
+- [ ] CI/CD (GitHub Actions):
+  - Lint + testes em PR
+  - Build da imagem Docker em merge na `main`
+  - Deploy automático para servidor (SSH + `docker compose pull && up -d`)
+  - Migrations executadas como step pré-deploy contra DB de prod
+- [ ] Estratégia de backup do MariaDB (cron + dump para storage externo)
+- [ ] Variáveis de ambiente via secret manager (GitHub Secrets / Doppler / Vault)
+- [ ] Healthcheck do app exposto (ex.: `GET /healthz`) e configurado no proxy
+
+---
+
+## Fase 10 — Observabilidade
+
+- [ ] Logging estruturado (JSON) com `structlog` ou `loguru`
+- [ ] Níveis: INFO em requests, WARNING em 4xx, ERROR em 5xx, DEBUG sob flag
+- [ ] Dashboard de logs (Grafana Loki, ou simples `docker logs` + `journalctl`)
+- [ ] Métricas básicas: requests/s, latência, erros (Prometheus + Grafana opcional)
+- [ ] Alertas: app down, taxa de erro > 5%, falha repetida no webhook MP
+
+---
+
+## Fase 11 — Documentação final
+
+- [ ] README com instruções de setup local (passo a passo)
+- [ ] Runbook de deploy em `docs/deploy.md`
+- [ ] Runbook de incidentes em `docs/incidents.md` (rollback, restore de backup, MP fora)
+- [ ] Atualizar `docs/endpoints.md` com schemas Pydantic finais
+- [ ] Garantir que `/docs` (Swagger auto do FastAPI) está coerente
+
+Tambem tem o support com message, uploader, pager, thumb e seo

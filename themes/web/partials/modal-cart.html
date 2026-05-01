@@ -1,0 +1,55 @@
+<div class="overlay" x-show="showCart" x-transition.opacity
+  @click.self="showCart = false" style="display:none;">
+  <div class="sheet" x-show="showCart"
+    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter-start="transform translate-y-full"
+    x-transition:enter-end="transform translate-y-0">
+
+    <div class="sheet-header">
+      <div>
+        <h2>Meu Carrinho</h2>
+        <div style="font-size:13px;color:#888;margin-top:2px;" x-text="cartCount + (cartCount === 1 ? ' item' : ' itens')"></div>
+      </div>
+      <button class="close-btn" @click="showCart = false"><i class="ph ph-x"></i></button>
+    </div>
+
+    <div class="cart-empty" x-show="cart.length === 0">
+      <i class="ph ph-shopping-cart" style="font-size:56px;"></i>
+      <div style="font-family:var(--font-h);font-weight:700;font-size:16px;color:#333;">Carrinho vazio</div>
+      <div style="font-size:14px;color:#888;">Adicione itens do cardápio para continuar</div>
+    </div>
+
+    <div class="sheet-scroll" x-show="cart.length > 0">
+      <template x-for="item in cart" :key="item.id">
+        <div class="cart-item">
+          <div class="img-box" :style="`background:${imageBg(item.image)};width:56px;height:56px;border-radius:10px;flex-shrink:0;`">
+            <div class="img-stripe"></div>
+            <span style="font-size:1.6em;z-index:1;" x-text="imageEmoji(item.image)"></span>
+          </div>
+          <div class="cart-item-info">
+            <div class="cart-item-name" x-text="item.name"></div>
+            <div class="cart-item-size" x-show="item.size" x-text="item.size"></div>
+            <div class="cart-item-price" x-text="fmt(item.price * item.qty)"></div>
+          </div>
+          <div class="qty">
+            <button class="qty-minus" @click="updateQty(item.id, -1)" :disabled="item.qty <= 1">−</button>
+            <span class="qty-num" x-text="item.qty"></span>
+            <button class="qty-plus" @click="updateQty(item.id, 1)">+</button>
+          </div>
+        </div>
+      </template>
+    </div>
+
+    <div class="sheet-footer" x-show="cart.length > 0">
+      <div class="cart-total-row">
+        <span style="font-size:15px;color:#555;">Total do pedido</span>
+        <span style="font-family:var(--font-h);font-weight:800;font-size:18px;color:var(--red);" x-text="fmt(cartTotal)"></span>
+      </div>
+      <button class="btn-primary" style="margin-top:14px;"
+        @click="showCart = false; showCheckout = true;">
+        Finalizar Pedido <i class="ph ph-arrow-right"></i>
+      </button>
+    </div>
+
+  </div>
+</div>

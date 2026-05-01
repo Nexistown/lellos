@@ -1,0 +1,18 @@
+{% extends "web/_theme.html" %}
+
+{% block title %}Pedido Confirmado — Lello's{% endblock %}
+{% block body_class %}page-confirm{% endblock %}
+
+{% block content %}
+<div class="confirm-page">
+  <div class="confirm-card">
+    {% include "web/partials/confirm-top.html" %}
+    {% include "web/partials/confirm-body.html" %}
+  </div>
+
+  <div class="logo-wrap">
+    <img src="{{ url_for('shared.assets', path='images/logo.png') }}" alt="Lello's" />
+    <span>Lello's Esfiharia e Pizzaria</span>
+  </div>
+</div>
+{% endblock %}

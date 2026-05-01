@@ -1,0 +1,62 @@
+<div class="modal-overlay" x-show="selectedOrder" x-transition.opacity @click.self="selectedOrder = null" style="display:none;">
+  <div class="modal" x-show="selectedOrder">
+    <div class="modal-header">
+      <h3 x-text="'Pedido #' + (selectedOrder?.id || '')"></h3>
+      <button class="btn btn-ghost btn-sm" @click="selectedOrder = null"><i class="ph ph-x"></i> Fechar</button>
+    </div>
+    <div class="modal-body" x-show="selectedOrder">
+      <div style="display:flex;gap:16px;margin-bottom:20px;flex-wrap:wrap;">
+        <div>
+          <div class="form-label">Cliente</div>
+          <div class="fw-bold" style="font-size:15px;" x-text="selectedOrder?.client"></div>
+        </div>
+        <div>
+          <div class="form-label">Telefone</div>
+          <div x-text="selectedOrder?.phone"></div>
+        </div>
+        <div>
+          <div class="form-label">Horário</div>
+          <div x-text="selectedOrder?.time"></div>
+        </div>
+        <div>
+          <div class="form-label">Status</div>
+          <span class="status" :class="statusClass(selectedOrder?.status)" x-html="statusHtml(selectedOrder?.status)"></span>
+        </div>
+      </div>
+      <div class="form-label" style="margin-bottom:8px;">Itens do pedido</div>
+      <table style="margin-bottom:16px;">
+        <thead><tr><th>Item</th><th>Qtd</th><th>Preço unit.</th><th>Subtotal</th></tr></thead>
+        <tbody>
+          <template x-for="it in selectedOrder?.orderItems || []" :key="it.name">
+            <tr>
+              <td x-text="it.name"></td>
+              <td x-text="it.qty"></td>
+              <td x-text="it.unit"></td>
+              <td class="fw-bold" x-text="it.sub"></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+      <div style="display:flex;justify-content:flex-end;">
+        <div style="text-align:right;">
+          <div class="form-label">Total</div>
+          <div class="fw-bold text-red" style="font-size:20px;" x-text="selectedOrder?.total"></div>
+        </div>
+      </div>
+      <div style="margin-top:16px;">
+        <div class="form-label">Atualizar status</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+          <template x-for="s in orderStatuses" :key="s.key">
+            <button class="btn btn-ghost btn-sm"
+              :style="selectedOrder?.status === s.key ? 'background:var(--red);color:white;border-color:var(--red);' : ''"
+              @click="selectedOrder.status = s.key" x-text="s.label"></button>
+          </template>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" @click="selectedOrder = null">Fechar</button>
+      <button class="btn btn-primary" @click="selectedOrder = null">Salvar</button>
+    </div>
+  </div>
+</div>

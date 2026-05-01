@@ -1,0 +1,51 @@
+<div x-show="page === 'produtos'">
+  <div class="card">
+    <div class="card-header">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <select class="form-select" style="padding:6px 10px;font-size:13px;width:auto;" x-model="productCategory">
+          <option value="todos">Todas as categorias</option>
+          <option value="esfihas">Esfihas</option>
+          <option value="pizzas">Pizzas</option>
+          <option value="combos">Combos</option>
+          <option value="bebidas">Bebidas</option>
+        </select>
+        <div class="search-box">
+          <i class="ph ph-magnifying-glass"></i>
+          <input type="search" placeholder="Buscar produto..." x-model="productSearch" />
+        </div>
+      </div>
+      <button class="btn btn-primary" @click="openNewProduct()">
+        <i class="ph ph-plus"></i> Novo Produto
+      </button>
+    </div>
+
+    <div>
+      <template x-for="p in filteredProducts" :key="p.id">
+        <div class="product-row">
+          <div class="product-img-box" :style="`background:${imageBg(p.image)};`">
+            <div class="img-stripe-sm"></div>
+            <span style="z-index:1;" x-text="imageEmoji(p.image)"></span>
+          </div>
+          <div class="product-info">
+            <div class="product-name" x-text="p.name" :style="!p.active ? 'opacity:0.45;text-decoration:line-through;' : ''"></div>
+            <div class="product-meta">
+              <span x-text="p.category"></span> ·
+              <span class="fw-bold text-red" x-text="p.priceLabel"></span>
+              <span x-show="p.popular" style="margin-left:6px;" class="tag"><i class="ph-fill ph-star" style="color:var(--amber);"></i> Popular</span>
+              <span x-show="!p.active" style="margin-left:6px;" class="tag">Inativo</span>
+            </div>
+          </div>
+          <div class="product-actions">
+            <button class="toggle" :class="p.active ? 'on' : ''" @click="p.active = !p.active"
+              :title="p.active ? 'Desativar' : 'Ativar'"></button>
+            <button class="btn btn-ghost btn-sm" @click="editProduct(p)"><i class="ph ph-pencil"></i> Editar</button>
+            <button class="btn btn-danger btn-sm" @click="deleteProduct(p.id)"><i class="ph ph-trash"></i></button>
+          </div>
+        </div>
+      </template>
+      <div style="padding:20px;text-align:center;color:var(--muted);font-size:14px;" x-show="filteredProducts.length === 0">
+        Nenhum produto encontrado.
+      </div>
+    </div>
+  </div>
+</div>

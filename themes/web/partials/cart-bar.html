@@ -1,0 +1,7 @@
+<div class="cart-bar" x-show="cartCount > 0" x-transition>
+  <button class="cart-bar-btn" @click="showCart = true">
+    <span class="cart-bar-count" x-text="cartCount"></span>
+    <span class="cart-bar-label">Ver carrinho</span>
+    <span class="cart-bar-total" x-text="fmt(cartTotal)"></span>
+  </button>
+</div>
