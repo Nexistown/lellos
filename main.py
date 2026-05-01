@@ -1,4 +1,5 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends, APIRouter
+from starlette.middleware.sessions import SessionMiddleware
 from starlette.staticfiles import StaticFiles
 
 from source.app.admin.auth import AuthController
@@ -13,8 +14,12 @@ from source.app.menu import MenuController
 from source.app.product import ProductController
 from source.app.web import Web
 from source.app.webhook import WebhookController
+from source.boot.config import CONF_SESSION_SECRET_KEY
+from source.core.middlewares import auth_middleware
 
 app = FastAPI()
+
+app.add_middleware(SessionMiddleware, secret_key=CONF_SESSION_SECRET_KEY)
 
 app.mount("/shared/assets", StaticFiles(directory="shared/assets"), name="shared.assets")
 app.mount("/web/assets", StaticFiles(directory="themes/web/assets"), name="web.assets")
@@ -50,25 +55,29 @@ app.add_api_route("/admin/login", auth.show, methods=["GET"])
 app.add_api_route("/admin/login", auth.login, methods=["POST"])
 app.add_api_route("/admin/logout", auth.logout, methods=["POST"])
 
-app.add_api_route("/admin", dashboard.index, methods=["GET"])
-app.add_api_route("/admin/api/summary", summary.index, methods=["GET"])
+admin_router = APIRouter(dependencies=[Depends(auth_middleware)])
 
-app.add_api_route("/admin/api/orders", orders.index, methods=["GET"])
-app.add_api_route("/admin/api/orders/{id}", orders.show, methods=["GET"])
-app.add_api_route("/admin/api/orders/{id}", orders.update, methods=["PATCH"])
+admin_router.add_api_route("/", dashboard.index, methods=["GET"])
+admin_router.add_api_route("/api/summary", summary.index, methods=["GET"])
 
-app.add_api_route("/admin/api/products", admin_products.index, methods=["GET"])
-app.add_api_route("/admin/api/products", admin_products.store, methods=["POST"], status_code=201)
-app.add_api_route("/admin/api/products/{id}", admin_products.update, methods=["PATCH"])
-app.add_api_route("/admin/api/products/{id}", admin_products.destroy, methods=["DELETE"], status_code=204)
-app.add_api_route("/admin/api/products/{id}/image", admin_products.image, methods=["POST"])
+admin_router.add_api_route("/api/orders", orders.index, methods=["GET"])
+admin_router.add_api_route("/api/orders/{id}", orders.show, methods=["GET"])
+admin_router.add_api_route("/api/orders/{id}", orders.update, methods=["PATCH"])
 
-app.add_api_route("/admin/api/reports/weekly", reports.weekly, methods=["GET"])
-app.add_api_route("/admin/api/reports/categories", reports.categories, methods=["GET"])
-app.add_api_route("/admin/api/reports/top", reports.top, methods=["GET"])
+admin_router.add_api_route("/api/products", admin_products.index, methods=["GET"])
+admin_router.add_api_route("/api/products", admin_products.store, methods=["POST"], status_code=201)
+admin_router.add_api_route("/api/products/{id}", admin_products.update, methods=["PATCH"])
+admin_router.add_api_route("/api/products/{id}", admin_products.destroy, methods=["DELETE"], status_code=204)
+admin_router.add_api_route("/api/products/{id}/image", admin_products.image, methods=["POST"])
 
-app.add_api_route("/admin/api/settings", settings.show, methods=["GET"])
-app.add_api_route("/admin/api/settings", settings.update, methods=["PATCH"])
+admin_router.add_api_route("/api/reports/weekly", reports.weekly, methods=["GET"])
+admin_router.add_api_route("/api/reports/categories", reports.categories, methods=["GET"])
+admin_router.add_api_route("/api/reports/top", reports.top, methods=["GET"])
 
-app.add_api_route("/admin/api/business-hours", business_hours.index, methods=["GET"])
-app.add_api_route("/admin/api/business-hours", business_hours.update, methods=["PUT"])
+admin_router.add_api_route("/api/settings", settings.show, methods=["GET"])
+admin_router.add_api_route("/api/settings", settings.update, methods=["PATCH"])
+
+admin_router.add_api_route("/api/business-hours", business_hours.index, methods=["GET"])
+admin_router.add_api_route("/api/business-hours", business_hours.update, methods=["PUT"])
+
+app.include_router(admin_router, prefix="/admin")

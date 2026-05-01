@@ -36,16 +36,16 @@ Pré-requisito de todo o resto. Sem persistência real, controllers seguem stub.
 
 Bloqueia todos os endpoints `/admin/*` antes de implementá-los.
 
-- [ ] Hash de senha com `argon2-cli` ou `passlib[bcrypt]` no `AuthController.login`
-- [ ] Geração de token via `secrets.token_urlsafe(48)` e persistência em `sessions`
-- [ ] Validar credenciais contra `admin_users` (email + hash + active)
-- [ ] Middleware `source/core/middleware/auth.py` que:
+- [x] Hash de senha com `argon2-cli` ou `passlib[bcrypt]` no `AuthController.login`
+- [x] Geração de token via `secrets.token_urlsafe(48)` e persistência em `sessions`
+- [x] Validar credenciais contra `admin_users` (email + hash + active)
+- [x] Middleware `source/core/middleware/auth.py` que:
   - Lê cookie `admin_session`
   - Valida token em `sessions` (não expirado)
   - Injeta `request.state.admin_user`
   - Retorna 401/redirect para `/admin/login` se inválido
-- [ ] Aplicar middleware em todas as rotas `/admin/*` exceto `/admin/login`
-- [ ] Renderização de erro no template de login (`error` no contexto)
+- [x] Aplicar middleware em todas as rotas `/admin/*` exceto `/admin/login`
+- [x] Renderização de erro no template de login (`error` no contexto)
 - [ ] Job/script de limpeza de sessões expiradas (`scripts/cleanup_sessions.py`) + task `poe cleanup`
 - [ ] Cookie `secure=True` quando `APP_ENV=production`
 
@@ -179,4 +179,4 @@ Auditoria explícita de cada vetor antes de prod.
 - [ ] Atualizar `docs/endpoints.md` com schemas Pydantic finais
 - [ ] Garantir que `/docs` (Swagger auto do FastAPI) está coerente
 
-Tambem tem o support com message, uploader, pager, thumb e seo
+Tambem tem o support com uploader, pager, thumb e seo

@@ -31,6 +31,13 @@
         <div style="color:white;font-weight:700;font-size:13px;">Lello's Admin</div>
         <div style="font-size:11px;">admin@lellos.com.br</div>
       </div>
+      <button
+        style="color: #ffffff; cursor: pointer"
+        @click="
+          fetch('logout', { method: 'POST' })
+            .then(r => window.location = r.url)
+        "
+      ><i class="ph ph-sign-out"></i></button>
     </div>
   </div>
 </aside>

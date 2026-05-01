@@ -177,5 +177,16 @@ function admin() {
       };
       tick(); setInterval(tick, 30000);
     },
+
+    // toasts
+    toasts: [],
+    showToast({ type, icon, title, message, duration = 4000 }) {
+      const id = Date.now();
+      this.toasts.push({ id, type, icon, title, message, duration });
+      setTimeout(() => this.removeToast(id), duration);
+    },
+    removeToast(id) {
+      this.toasts = this.toasts.filter(t => t.id !== id);
+    },
   };
 }

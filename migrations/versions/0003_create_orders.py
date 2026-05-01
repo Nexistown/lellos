@@ -57,8 +57,6 @@ def upgrade() -> None:
         mysql_engine="InnoDB",
         mysql_charset="utf8mb4",
     )
-    op.create_index("idx_orders_status_created", "orders", ["status", "created_at"])
-    op.create_index("idx_orders_customer", "orders", ["customer_id"])
 
 
 def downgrade() -> None:

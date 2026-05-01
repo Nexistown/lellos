@@ -17,7 +17,7 @@ import sys
 import bcrypt
 from dotenv import load_dotenv
 
-from source.models.admin_user import AdminUser
+from source.models.user import User
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 MIN_PASSWORD_LEN = 8
@@ -57,7 +57,7 @@ def _hash_password(password: str) -> str:
 
 
 async def _existing(email: str) -> dict | None:
-    return await AdminUser().find("email = :email", email=email).fetch()
+    return await User().find("email = :email", email=email).fetch()
 
 
 async def main() -> int:
@@ -78,11 +78,12 @@ async def main() -> int:
     elif len(password) < MIN_PASSWORD_LEN:
         raise SystemExit(f"ADMIN_PASSWORD deve ter ao menos {MIN_PASSWORD_LEN} caracteres.")
 
-    admin = AdminUser()
+    admin = User()
     admin.email = email
     admin.name = name
     admin.password_hash = _hash_password(password)
     admin.active = 1
+    admin.role = "admin"
     saved = await admin.save()
 
     new_id = saved["id"] if isinstance(saved, dict) else saved.data().get("id")
