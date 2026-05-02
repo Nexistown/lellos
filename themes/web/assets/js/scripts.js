@@ -12,11 +12,27 @@ function _readMenuData() {
   }
 }
 
+const STORAGE_KEYS = { cart: 'lellos:cart', customer: 'lellos:customer' };
+function _readStorage(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch { return fallback; }
+}
+function _writeStorage(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+}
+function _clearStorage(key) {
+  try { localStorage.removeItem(key); } catch {}
+}
+
 function app() {
   const data = _readMenuData();
   const MENU_DATA = data.categories || {};
   const IMAGE_PALETTES = data.image_palettes || {};
   const firstKey = Object.keys(MENU_DATA)[0] || '';
+  const persistedCart = _readStorage(STORAGE_KEYS.cart, []);
+  const persistedCustomer = _readStorage(STORAGE_KEYS.customer, { name: '', phone: '' });
 
   return {
     // ── State ──────────────────────────────
@@ -24,7 +40,7 @@ function app() {
     palettes:       IMAGE_PALETTES,
     activeCategory: firstKey,
     searchQuery:    '',
-    cart:           [],
+    cart:           Array.isArray(persistedCart) ? persistedCart : [],
     selectedItem:   null,
     selectedCat:    null,
     showCart:       false,
@@ -38,9 +54,18 @@ function app() {
     qty:          1,
 
     // checkout
-    customerName:  '',
-    customerPhone: '',
+    customerName:  persistedCustomer?.name || '',
+    customerPhone: persistedCustomer?.phone || '',
     mercadoPagoUrl: 'https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=SEU_ID_AQUI',
+
+    init() {
+      this.$watch('cart', v => _writeStorage(STORAGE_KEYS.cart, v));
+      const persistCustomer = () => _writeStorage(STORAGE_KEYS.customer, {
+        name: this.customerName, phone: this.customerPhone,
+      });
+      this.$watch('customerName', persistCustomer);
+      this.$watch('customerPhone', persistCustomer);
+    },
 
     // ── Getters ─────────────────────────────
     get categoryKeys()  { return Object.keys(this.menu); },
@@ -167,15 +192,14 @@ function app() {
           return;
         }
         const data = await res.json();
+        this.cart         = [];
+        _clearStorage(STORAGE_KEYS.cart);
+        this.showCheckout = false;
         if (data.init_point) {
           window.location.href = data.init_point;
         } else {
           window.location.href = `/pedido/confirmado?order_id=${data.order_id}`;
         }
-        this.cart         = [];
-        this.showCheckout = false;
-        this.customerName = '';
-        this.customerPhone= '';
       } finally {
         this._submitting = false;
       }
