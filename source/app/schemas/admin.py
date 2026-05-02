@@ -55,6 +55,7 @@ class AdminSettingsPatch(BaseModel):
 
 
 class BusinessHourEntry(BaseModel):
+    id: int | None = Field(default=None, gt=0)
     weekday: int = Field(ge=0, le=6)
     open: bool
     opens_at: str | None = Field(default=None, pattern=r"^\d{2}:\d{2}(:\d{2})?$")

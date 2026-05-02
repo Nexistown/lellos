@@ -309,8 +309,9 @@ function admin() {
         const list = await api('GET', '/admin/api/business-hours');
         const byDay = Object.fromEntries(list.map(h => [h.weekday, h]));
         this.hours = [0, 1, 2, 3, 4, 5, 6].map(wd => {
-          const h = byDay[wd] || { weekday: wd, open: false, opens_at: null, closes_at: null };
+          const h = byDay[wd] || { id: null, weekday: wd, open: false, opens_at: null, closes_at: null };
           return {
+            id: h.id ?? null,
             weekday: wd,
             day: dayLabelByWeekday[wd],
             open: !!h.open,
@@ -335,6 +336,7 @@ function admin() {
       this.saving.hours = true;
       try {
         const days = this.hours.map(h => ({
+          ...(h.id ? { id: h.id } : {}),
           weekday: h.weekday,
           open: h.open,
           opens_at: h.open ? (h.from || null) : null,

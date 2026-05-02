@@ -8,7 +8,7 @@ from source.core.controller import Controller
 from source.models.auth import Auth
 
 
-class Auth(Controller):
+class Login(Controller):
     async def show(self, request: Request):
         auth_user = await Auth.user(request)
         if auth_user:

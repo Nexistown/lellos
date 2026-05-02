@@ -2,12 +2,12 @@ from fastapi import FastAPI, Depends, APIRouter
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.staticfiles import StaticFiles
 
-from source.app.admin.auth import Auth
-from source.app.admin.business_hour import BusinessHour
+from source.app.admin.login import Login
+from source.app.admin.business_hours import BusinessHours
 from source.app.admin.categories import Categories
 from source.app.admin.dashboard import Dashboard
 from source.app.admin.orders import Orders
-from source.app.admin.products import Products as AdminProductController
+from source.app.admin.products import Products
 from source.app.admin.report import Report
 from source.app.admin.settings import Settings
 from source.app.admin.summary import SummaryController
@@ -41,19 +41,19 @@ webhook = Webhook()
 app.add_api_route("/webhook/mercadopago", webhook.mercadopago, methods=["POST"])
 
 # --- ADMIN ---
-auth = Auth()
+login = Login()
 dashboard = Dashboard()
 summary = SummaryController()
 orders = Orders()
-admin_products = AdminProductController()
+admin_products = Products()
 reports = Report()
 settings = Settings()
-business_hours = BusinessHour()
+business_hours = BusinessHours()
 admin_categories = Categories()
 
-app.add_api_route("/admin/login", auth.show, methods=["GET"])
-app.add_api_route("/admin/login", auth.login, methods=["POST"])
-app.add_api_route("/admin/logout", auth.logout, methods=["POST"])
+app.add_api_route("/admin/login", login.show, methods=["GET"])
+app.add_api_route("/admin/login", login.login, methods=["POST"])
+app.add_api_route("/admin/logout", login.logout, methods=["POST"])
 
 admin_router = APIRouter(dependencies=[Depends(auth_middleware)])
 
