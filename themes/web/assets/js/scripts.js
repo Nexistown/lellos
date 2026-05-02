@@ -139,6 +139,10 @@ function app() {
       if (item.qty <= 0) this.cart = this.cart.filter(i => i.id !== id);
     },
 
+    removeFromCart(id) {
+      this.cart = this.cart.filter(i => i.id !== id);
+    },
+
     async confirmCheckout() {
       if (this._submitting) return;
       this._submitting = true;

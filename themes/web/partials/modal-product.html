@@ -39,7 +39,7 @@
                   <button class="size-btn" :class="selectedSize === s.key ? 'active' : ''"
                     @click="selectedSize = s.key">
                     <span class="size-name" x-text="s.label"></span>
-                    <span class="size-price" x-text="fmt(selectedItem.basePrice * s.multiplier)"></span>
+                    <span class="size-price" x-text="fmt((selectedItem?.basePrice || 0) * s.multiplier)"></span>
                   </button>
                 </template>
               </div>
@@ -78,7 +78,7 @@
                       </div>
                       <div>
                         <div class="half-item-name" x-text="p.name"></div>
-                        <div class="half-item-price" x-text="fmt(p.basePrice * (selectedSizeObj ? selectedSizeObj.multiplier : 1))"></div>
+                        <div class="half-item-price" x-text="fmt((p?.basePrice || 0) * (selectedSizeObj ? selectedSizeObj.multiplier : 1))"></div>
                       </div>
                       <span x-show="halfItem && halfItem.id === p.id"
                         style="color:var(--red);font-size:18px;margin-left:auto;"><i class="ph ph-check"></i></span>
