@@ -58,6 +58,28 @@ function app() {
     customerPhone: persistedCustomer?.phone || '',
     mercadoPagoUrl: 'https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=SEU_ID_AQUI',
 
+    // dialog
+    dialog: { show: false, title: '', message: '', type: 'alert',
+              confirmLabel: 'OK', cancelLabel: 'Cancelar', _resolve: null },
+
+    showAlert(message, title = 'Atenção') {
+      return new Promise(resolve => {
+        this.dialog = { show: true, title, message, type: 'alert',
+                        confirmLabel: 'OK', cancelLabel: '', _resolve: resolve };
+      });
+    },
+    askConfirm(message, title = 'Confirmar', { confirmLabel = 'Confirmar', cancelLabel = 'Cancelar' } = {}) {
+      return new Promise(resolve => {
+        this.dialog = { show: true, title, message, type: 'confirm',
+                        confirmLabel, cancelLabel, _resolve: resolve };
+      });
+    },
+    _dialogResolve(value) {
+      const r = this.dialog._resolve;
+      this.dialog = { ...this.dialog, show: false, _resolve: null };
+      if (r) r(value);
+    },
+
     init() {
       this.$watch('cart', v => _writeStorage(STORAGE_KEYS.cart, v));
       const persistCustomer = () => _writeStorage(STORAGE_KEYS.customer, {
@@ -187,8 +209,12 @@ function app() {
           }),
         });
         if (!res.ok) {
-          const detail = await res.text();
-          alert('Erro ao finalizar pedido: ' + detail);
+          let detail = '';
+          try {
+            const data = await res.json();
+            detail = data.detail || JSON.stringify(data);
+          } catch { detail = await res.text(); }
+          await this.showAlert(detail || 'Falha desconhecida ao processar o pedido.', 'Erro ao finalizar');
           return;
         }
         const data = await res.json();

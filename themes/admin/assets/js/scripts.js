@@ -62,6 +62,27 @@ function admin() {
     hours: [],
     reports: { weekly: { days: [] }, categories: [], top: [] },
 
+    dialog: { show: false, title: '', message: '', type: 'alert',
+              confirmLabel: 'OK', cancelLabel: 'Cancelar', _resolve: null },
+
+    showAlert(message, title = 'Atenção') {
+      return new Promise(resolve => {
+        this.dialog = { show: true, title, message, type: 'alert',
+                        confirmLabel: 'OK', cancelLabel: '', _resolve: resolve };
+      });
+    },
+    askConfirm(message, title = 'Confirmar', { confirmLabel = 'Confirmar', cancelLabel = 'Cancelar' } = {}) {
+      return new Promise(resolve => {
+        this.dialog = { show: true, title, message, type: 'confirm',
+                        confirmLabel, cancelLabel, _resolve: resolve };
+      });
+    },
+    _dialogResolve(value) {
+      const r = this.dialog._resolve;
+      this.dialog = { ...this.dialog, show: false, _resolve: null };
+      if (r) r(value);
+    },
+
     selectedOrder: null,
     productModal: false,
     editingProduct: {},
@@ -449,7 +470,12 @@ function admin() {
       } finally { this.saving.product = false; this.saving.image = false; }
     },
     async deleteProduct(id) {
-      if (!confirm('Desativar este produto?')) return;
+      const ok = await this.askConfirm(
+        'Esta ação desativa o produto e ele deixa de aparecer no cardápio. Tem certeza?',
+        'Desativar produto?',
+        { confirmLabel: 'Desativar', cancelLabel: 'Cancelar' },
+      );
+      if (!ok) return;
       try {
         await api('DELETE', `/admin/api/products/${id}`);
         await this.refreshAfterProduct();
