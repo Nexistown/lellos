@@ -583,6 +583,7 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "aiodatalayer" },
+    { name = "alembic" },
     { name = "bcrypt" },
     { name = "coffeecode-cropper" },
     { name = "coffeecode-optimizer" },
@@ -591,21 +592,21 @@ dependencies = [
     { name = "fastapi", extra = ["standard"] },
     { name = "itsdangerous" },
     { name = "jinja2" },
+    { name = "pymysql" },
     { name = "python-dotenv" },
+    { name = "sqlalchemy" },
 ]
 
 [package.dev-dependencies]
 dev = [
-    { name = "alembic" },
     { name = "faker" },
     { name = "poethepoet" },
-    { name = "pymysql" },
-    { name = "sqlalchemy" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "aiodatalayer", specifier = ">=2.0.0" },
+    { name = "alembic", specifier = ">=1.13.0" },
     { name = "bcrypt", specifier = ">=4.0.0" },
     { name = "coffeecode-cropper", specifier = ">=1.0.0" },
     { name = "coffeecode-optimizer", specifier = ">=1.0.0" },
@@ -614,16 +615,15 @@ requires-dist = [
     { name = "fastapi", extras = ["standard"], specifier = ">=0.136.1" },
     { name = "itsdangerous", specifier = ">=2.2.0" },
     { name = "jinja2", specifier = ">=3.1.6" },
+    { name = "pymysql", specifier = ">=1.1.0" },
     { name = "python-dotenv", specifier = ">=1.2.2" },
+    { name = "sqlalchemy", specifier = ">=2.0.0" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "alembic", specifier = ">=1.13.0" },
     { name = "faker", specifier = ">=40.15.0" },
     { name = "poethepoet", specifier = ">=0.29" },
-    { name = "pymysql", specifier = ">=1.1.0" },
-    { name = "sqlalchemy", specifier = ">=2.0.0" },
 ]
 
 [[package]]
