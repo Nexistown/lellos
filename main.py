@@ -22,6 +22,7 @@ app = FastAPI()
 app.add_middleware(SessionMiddleware, secret_key=CONF_SESSION_SECRET_KEY)
 
 app.mount("/shared/assets", StaticFiles(directory="shared/assets"), name="shared.assets")
+app.mount("/storage/images", StaticFiles(directory="storage/images"), name="storage.images")
 app.mount("/web/assets", StaticFiles(directory="themes/web/assets"), name="web.assets")
 app.mount("/admin/assets", StaticFiles(directory="themes/admin/assets"), name="admin.assets")
 

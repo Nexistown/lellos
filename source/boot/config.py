@@ -1,5 +1,11 @@
 import os
 
+# --- UPLOAD ---
+CONF_UPLOAD_DIR = "storage"
+CONF_UPLOAD_IMAGE_DIR = "images"
+CONF_IMAGE_SIZE = 1600
+CONF_IMAGE_QUALITY = {"jpg": 75, "png": 5}
+
 # --- VIEW ---
 CONF_VIEW_PATH = "themes"
 

@@ -1,100 +1,82 @@
-import os
-
-from coffeecode_uploader.exceptions import UploaderException
-from coffeecode_uploader.image import Image as ImageUploader
-from coffeecode_uploader.uploaded_file import UploadedFile
-from datalayer.connection import Connection
 from fastapi import File, HTTPException, Request, UploadFile
 
 from source.app.schemas.admin import AdminProductPatch, AdminProductWrite
 from source.core.controller import Controller
 from source.models.category import Category
 from source.models.product import Product
+from source.support.upload import Upload
 
-UPLOAD_ROOT = "shared/assets/images"
-UPLOAD_TYPE_DIR = "products"
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 ALLOWED_MIME = {"image/jpeg", "image/png", "image/gif"}
 
 
-def _serialize(row: dict) -> dict:
+def _serialize(product: Product) -> dict:
     return {
-        "id": row["id"],
-        "category_id": row["category_id"],
-        "name": row["name"],
-        "description": row.get("description"),
-        "image_key": row.get("image_key"),
-        "image_url": row.get("image_url"),
-        "unit_price": float(row["unit_price"]) if row.get("unit_price") is not None else None,
-        "base_price": float(row["base_price"]) if row.get("base_price") is not None else None,
-        "popular": bool(row.get("popular")),
-        "active": bool(row.get("active")),
+        "id": product.id,
+        "category_id": product.category_id,
+        "name": product.name,
+        "description": product.description,
+        "image_key": product.image_key,
+        "image_url": product.image_url,
+        "unit_price": float(product.unit_price) if product.unit_price is not None else None,
+        "base_price": float(product.base_price) if product.base_price is not None else None,
+        "popular": bool(product.popular),
+        "active": bool(product.active),
     }
-
-
-async def _row_by_id(id: int) -> dict:
-    driver = await Connection.driver()
-    grammar = Connection.grammar()
-    sql, p = grammar.translate(
-        """
-        SELECT id, category_id, name, description, image_key, image_url,
-               unit_price, base_price, popular, active
-        FROM products WHERE id = :id
-        """,
-        {"id": id},
-    )
-    row = await driver.fetch_one(sql, p)
-    if row is None:
-        raise HTTPException(status_code=404, detail="product not found")
-    return row
 
 
 class Products(Controller):
     async def index(
-        self,
-        request: Request,
-        category: str | None = None,
-        q: str | None = None,
-        active: str = "all",
+            self,
+            request: Request,
+            category: str | None = None,
+            q: str | None = None,
+            active: str = "all",
     ):
-        driver = await Connection.driver()
-        grammar = Connection.grammar()
-        where = ["1=1"]
-        params: dict = {}
+        categories = await Category().fetch(all=True)
+        category_index = {c["id"]: {"slug": c["slug"], "label": c["label"]} for c in categories}
+
+        category_id_filter: int | None = None
         if category:
-            where.append("c.slug = :slug")
-            params["slug"] = category
+            match = next((c for c in categories if c["slug"] == category), None)
+            if match is None:
+                return []
+            category_id_filter = match["id"]
+
+        clauses: list[str] = []
+        params: dict = {}
+        if category_id_filter is not None:
+            clauses.append("category_id = :cid")
+            params["cid"] = category_id_filter
         if q:
-            where.append("p.name LIKE :q")
+            clauses.append("name LIKE :q")
             params["q"] = f"%{q}%"
         if active == "true":
-            where.append("p.active = 1")
+            clauses.append("active = 1")
         elif active == "false":
-            where.append("p.active = 0")
+            clauses.append("active = 0")
 
-        sql, p = grammar.translate(
-            f"""
-            SELECT p.id, p.category_id, p.name, p.description, p.image_key, p.image_url,
-                   p.unit_price, p.base_price, p.popular, p.active,
-                   c.slug AS category_slug, c.label AS category_label
-            FROM products p
-            JOIN categories c ON c.id = p.category_id
-            WHERE {' AND '.join(where)}
-            ORDER BY p.id ASC
-            """,
-            params,
-        )
-        rows = await driver.fetch(sql, p)
-        return [
-            {**_serialize(r), "category_slug": r["category_slug"], "category_label": r["category_label"]}
-            for r in rows
-        ]
+        query = Product()
+        if clauses:
+            query = query.find(" AND ".join(clauses), **params)
+        products = await query.order("id ASC").fetch(all=True)
+
+        results = []
+        for product in products:
+            cat = category_index.get(product.category_id, {})
+            results.append({
+                **_serialize(product),
+                "category_slug": cat.get("slug"),
+                "category_label": cat.get("label"),
+            })
+        return results
 
     async def store(self, request: Request, payload: AdminProductWrite):
-        cat = await Category().find("id = :id", id=payload.category_id).fetch()
-        if cat is None:
+        category = await Category().find_by_id(payload.category_id)
+        if category is None:
             raise HTTPException(status_code=400, detail="category not found")
-        product = Products()
+
+        product = Product()
         product.category_id = payload.category_id
         product.name = payload.name
         product.description = payload.description
@@ -104,17 +86,17 @@ class Products(Controller):
         product.popular = 1 if payload.popular else 0
         product.active = 1 if payload.active else 0
         saved = await product.save()
-        return _serialize(await _row_by_id(saved.id))
+        return _serialize(await Product().find_by_id(saved.id))
 
     async def update(self, request: Request, id: int, payload: AdminProductPatch):
-        product = await Products().find("id = :id", id=id).fetch()
+        product = await Product().find_by_id(id)
         if product is None:
             raise HTTPException(status_code=404, detail="product not found")
 
         data = payload.model_dump(exclude_unset=True)
 
         if "category_id" in data:
-            cat = await Category().find("id = :id", id=data["category_id"]).fetch()
+            cat = await Category().find_by_id(data["category_id"])
             if cat is None:
                 raise HTTPException(status_code=400, detail="category not found")
             product.category_id = data["category_id"]
@@ -137,10 +119,10 @@ class Products(Controller):
             raise HTTPException(status_code=400, detail="produto exige exatamente um entre unit_price e base_price")
 
         await product.save()
-        return _serialize(await _row_by_id(id))
+        return _serialize(product)
 
     async def destroy(self, request: Request, id: int):
-        product = await Products().find("id = :id", id=id).fetch()
+        product = await Product().find_by_id(id)
         if product is None:
             raise HTTPException(status_code=404, detail="product not found")
         product.active = 0
@@ -148,10 +130,9 @@ class Products(Controller):
         return None
 
     async def image(self, request: Request, id: int, file: UploadFile = File(...)):
-        await _row_by_id(id)
-
-        if file.content_type not in ALLOWED_MIME:
-            raise HTTPException(status_code=415, detail=f"mime '{file.content_type}' não permitido")
+        product = await Product().find_by_id(id)
+        if not product:
+            raise HTTPException(status_code=404, detail="product not found")
 
         contents = await file.read()
         if len(contents) > MAX_IMAGE_BYTES:
@@ -159,20 +140,12 @@ class Products(Controller):
         if not contents:
             raise HTTPException(status_code=400, detail="arquivo vazio")
 
-        os.makedirs(f"{UPLOAD_ROOT}/{UPLOAD_TYPE_DIR}", exist_ok=True)
-        await file.seek(0)
-        uploaded = UploadedFile.from_fastapi(file)
-
-        try:
-            uploader = ImageUploader(UPLOAD_ROOT, UPLOAD_TYPE_DIR, month_year_path=False)
-            dst_path = uploader.upload(uploaded, name=f"product-{id}", width=1600)
-        except UploaderException as e:
-            raise HTTPException(status_code=400, detail=str(e))
-
-        rel = dst_path.replace("\\", "/").lstrip("./")
+        upload = Upload()
+        rel = upload.image(file, f"product-{id}", month_year_path=False)
+        if not rel:
+            raise HTTPException(status_code=400, detail=upload.message().text())
         url = "/" + rel
 
-        product = await Products().find("id = :id", id=id).fetch()
         product.image_url = url
         await product.save()
         return {"id": id, "image_url": url}
