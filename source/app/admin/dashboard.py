@@ -9,8 +9,9 @@ class Dashboard(Controller):
         user = await Auth.user(request)
         ctx = {
             "admin_user": {
-                "name": getattr(user, "name", "") if user else "",
-                "email": getattr(user, "email", "") if user else "",
+                "avatar": user.name[0].upper(),
+                "name": user.name,
+                "email": user.email,
             }
         }
         return self._view.render(request, "admin/dash.html", ctx)
