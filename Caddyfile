@@ -1,0 +1,15 @@
+{
+	email kaue.lima@totvs.com.br
+}
+
+lellosesfiharia.com.br, www.lellosesfiharia.com.br {
+	encode zstd gzip
+
+	@assets path /shared/assets/* /web/assets/* /admin/assets/*
+	header @assets Cache-Control "public, max-age=604800, immutable"
+
+	reverse_proxy app:8000 {
+		header_up X-Forwarded-Proto {scheme}
+		header_up X-Forwarded-Host {host}
+	}
+}
