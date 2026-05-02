@@ -17,10 +17,10 @@ import sys
 import bcrypt
 from dotenv import load_dotenv
 
+from source.boot.helpers import is_password_valid
 from source.models.user import User
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-MIN_PASSWORD_LEN = 8
 
 
 def _prompt(label: str, default: str | None = None) -> str:
@@ -37,8 +37,10 @@ def _prompt(label: str, default: str | None = None) -> str:
 def _prompt_password() -> str:
     while True:
         pw = getpass.getpass("Senha: ")
-        if len(pw) < MIN_PASSWORD_LEN:
-            print(f"Senha deve ter ao menos {MIN_PASSWORD_LEN} caracteres.", file=sys.stderr)
+        ok, errors = is_password_valid(pw)
+        if not ok:
+            for err in errors:
+                print(f"- {err}", file=sys.stderr)
             continue
         confirm = getpass.getpass("Confirme: ")
         if pw != confirm:
@@ -75,8 +77,10 @@ async def main() -> int:
     password = os.environ.get("ADMIN_PASSWORD")
     if password is None:
         password = _prompt_password()
-    elif len(password) < MIN_PASSWORD_LEN:
-        raise SystemExit(f"ADMIN_PASSWORD deve ter ao menos {MIN_PASSWORD_LEN} caracteres.")
+    else:
+        ok, errors = is_password_valid(password)
+        if not ok:
+            raise SystemExit("ADMIN_PASSWORD inválida:\n- " + "\n- ".join(errors))
 
     admin = User()
     admin.email = email
