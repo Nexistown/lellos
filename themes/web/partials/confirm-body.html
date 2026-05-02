@@ -2,14 +2,14 @@
 
   <div class="order-id">
     <div class="label">Número do pedido</div>
-    <div class="number" id="order-number">#—</div>
+    <div class="number" id="order-number">#{{ order.id }}</div>
   </div>
 
   <div class="info-row">
     <div class="info-icon green"><i class="ph ph-user"></i></div>
     <div class="info-text">
-      <strong id="customer-name">—</strong>
-      <span id="customer-phone">—</span>
+      <strong id="customer-name">{{ customer.name }}</strong>
+      <span id="customer-phone">{{ customer.phone_masked }}</span>
     </div>
   </div>
 
@@ -33,7 +33,8 @@
 
   <div class="support-label">Algum problema com seu pedido?</div>
 
-  <a id="whatsapp-btn" href="#" target="_blank" class="btn-whatsapp">
+  <a id="whatsapp-btn" href="#" target="_blank" class="btn-whatsapp"
+     data-order-id="{{ order.id }}">
     <i class="ph ph-whatsapp-logo"></i>
     Falar com o suporte
   </a>

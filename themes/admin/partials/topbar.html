@@ -1,9 +1,9 @@
 <div class="topbar">
   <div class="topbar-title" x-text="pageTitle"></div>
   <div class="topbar-right">
-    <div class="topbar-store">
-      <div class="store-dot"></div>
-      Loja aberta
+    <div class="topbar-store" :class="storeOpen ? '' : 'closed'">
+      <div class="store-dot" :style="storeOpen ? '' : 'background:var(--muted);'"></div>
+      <span x-text="storeOpen ? 'Loja aberta' : 'Loja fechada'"></span>
     </div>
     <div class="topbar-time" x-text="currentTime"></div>
     <a href="/" target="_blank" class="btn btn-ghost btn-sm">

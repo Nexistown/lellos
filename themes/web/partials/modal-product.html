@@ -23,11 +23,11 @@
           <h2 style="font-family:var(--font-h);font-weight:800;font-size:20px;margin-bottom:4px;" x-text="selectedItem.name"></h2>
           <p style="font-size:14px;color:#666;margin-bottom:20px;line-height:1.5;" x-text="selectedItem.description"></p>
 
-          <template x-if="selectedCat === 'pizzas'">
+          <template x-if="selectedHasSizes()">
             <div style="margin-bottom:20px;">
               <div class="section-label">Tamanho</div>
               <div class="sizes">
-                <template x-for="s in MENU_DATA.pizzas.sizes" :key="s.key">
+                <template x-for="s in selectedSizes" :key="s.key">
                   <button class="size-btn" :class="selectedSize === s.key ? 'active' : ''"
                     @click="selectedSize = s.key">
                     <span class="size-name" x-text="s.label"></span>
@@ -38,7 +38,7 @@
             </div>
           </template>
 
-          <template x-if="selectedCat === 'pizzas'">
+          <template x-if="selectedHasSizes()">
             <div style="margin-bottom:20px;">
               <div class="toggle-row">
                 <div class="section-label" style="margin:0;">Meio a Meio?</div>
@@ -90,7 +90,7 @@
       </div>
       <button class="btn-primary" @click="addToCart()"
         :disabled="!canAddToCart"
-        x-text="selectedCat === 'pizzas' && isHalfHalf && !halfItem ? 'Escolha o 2º sabor' : 'Adicionar ao Carrinho'">
+        x-text="selectedHasSizes() && isHalfHalf && !halfItem ? 'Escolha o 2º sabor' : 'Adicionar ao Carrinho'">
       </button>
     </div>
 

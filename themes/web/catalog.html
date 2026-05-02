@@ -4,6 +4,7 @@
 {% block body_class %}page-catalog{% endblock %}
 
 {% block content %}
+<script id="menu-data" type="application/json">{{ menu_json | safe }}</script>
 <div x-data="app()">
   {% include "web/partials/header.html" %}
   {% include "web/partials/banner.html" %}

@@ -3,20 +3,20 @@
     <div class="kpi-card">
       <i class="ph ph-calendar" style="font-size:24px;margin-bottom:4px;"></i>
       <div class="kpi-label">Faturamento no mês</div>
-      <div class="kpi-value">R$ 38.420</div>
-      <div class="kpi-sub"><span class="kpi-up"><i class="ph ph-trend-up"></i> 21%</span> vs mês anterior</div>
+      <div class="kpi-value" x-text="fmtMonthRevenue"></div>
+      <div class="kpi-sub" x-text="`${summary.month?.orders ?? 0} pedidos no mês`"></div>
     </div>
     <div class="kpi-card">
       <i class="ph ph-receipt" style="font-size:24px;margin-bottom:4px;"></i>
       <div class="kpi-label">Pedidos no mês</div>
-      <div class="kpi-value">712</div>
-      <div class="kpi-sub">Ticket médio R$ 53,96</div>
+      <div class="kpi-value" x-text="summary.month?.orders ?? 0"></div>
+      <div class="kpi-sub" x-text="`Ticket médio ${avgTicketMonth}`"></div>
     </div>
     <div class="kpi-card">
       <i class="ph ph-x-circle" style="font-size:24px;margin-bottom:4px;"></i>
-      <div class="kpi-label">Cancelamentos</div>
-      <div class="kpi-value" style="color:var(--amber);">18</div>
-      <div class="kpi-sub">2,5% do total</div>
+      <div class="kpi-label">Cancelamentos hoje</div>
+      <div class="kpi-value" style="color:var(--amber);" x-text="summary.today?.cancelled ?? 0"></div>
+      <div class="kpi-sub" x-text="`${cancellationRate}% do mês`"></div>
     </div>
   </div>
 
@@ -24,6 +24,7 @@
     <div class="card">
       <div class="card-header"><div class="card-title">Vendas por Categoria</div></div>
       <div style="padding:20px 24px;display:flex;flex-direction:column;gap:14px;">
+        <div x-show="loading.reports" style="font-size:13px;color:var(--muted);">Carregando…</div>
         <template x-for="cat in salesByCategory" :key="cat.name">
           <div>
             <div class="flex-between" style="margin-bottom:5px;">
@@ -36,6 +37,7 @@
             <div style="font-size:11px;color:var(--muted);margin-top:3px;" x-text="cat.value"></div>
           </div>
         </template>
+        <div x-show="!loading.reports && salesByCategory.length === 0" style="font-size:13px;color:var(--muted);">Sem vendas no período.</div>
       </div>
     </div>
 
@@ -54,11 +56,12 @@
           </template>
         </tbody>
       </table>
+      <div style="padding:16px;color:var(--muted);font-size:13px;" x-show="!loading.reports && topProducts.length === 0">Sem dados suficientes.</div>
     </div>
   </div>
 
   <div class="card mt-24">
-    <div class="card-header"><div class="card-title">Pedidos por Dia da Semana (média mensal)</div></div>
+    <div class="card-header"><div class="card-title">Pedidos por Dia da Semana (últimos 7 dias)</div></div>
     <div style="padding: 20px 24px;">
       <div class="chart-outer">
         <div class="chart-bars-row">

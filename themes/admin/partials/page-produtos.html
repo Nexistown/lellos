@@ -4,10 +4,9 @@
       <div style="display:flex;align-items:center;gap:12px;">
         <select class="form-select" style="padding:6px 10px;font-size:13px;width:auto;" x-model="productCategory">
           <option value="todos">Todas as categorias</option>
-          <option value="esfihas">Esfihas</option>
-          <option value="pizzas">Pizzas</option>
-          <option value="combos">Combos</option>
-          <option value="bebidas">Bebidas</option>
+          <template x-for="c in categories" :key="c.slug">
+            <option :value="c.slug" x-text="c.label"></option>
+          </template>
         </select>
         <div class="search-box">
           <i class="ph ph-magnifying-glass"></i>
@@ -20,11 +19,16 @@
     </div>
 
     <div>
+      <div style="padding:16px 20px;color:var(--muted);font-size:13px;" x-show="loading.products">Carregando…</div>
       <template x-for="p in filteredProducts" :key="p.id">
         <div class="product-row">
           <div class="product-img-box" :style="`background:${imageBg(p.image)};`">
-            <div class="img-stripe-sm"></div>
-            <span style="z-index:1;" x-text="imageEmoji(p.image)"></span>
+            <template x-if="p.image_url">
+              <img :src="p.image_url" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;" />
+            </template>
+            <template x-if="!p.image_url">
+              <span style="z-index:1;" x-text="imageEmoji(p.image)"></span>
+            </template>
           </div>
           <div class="product-info">
             <div class="product-name" x-text="p.name" :style="!p.active ? 'opacity:0.45;text-decoration:line-through;' : ''"></div>
@@ -36,14 +40,14 @@
             </div>
           </div>
           <div class="product-actions">
-            <button class="toggle" :class="p.active ? 'on' : ''" @click="p.active = !p.active"
+            <button class="toggle" :class="p.active ? 'on' : ''" @click="toggleProductActive(p)"
               :title="p.active ? 'Desativar' : 'Ativar'"></button>
             <button class="btn btn-ghost btn-sm" @click="editProduct(p)"><i class="ph ph-pencil"></i> Editar</button>
             <button class="btn btn-danger btn-sm" @click="deleteProduct(p.id)"><i class="ph ph-trash"></i></button>
           </div>
         </div>
       </template>
-      <div style="padding:20px;text-align:center;color:var(--muted);font-size:14px;" x-show="filteredProducts.length === 0">
+      <div style="padding:20px;text-align:center;color:var(--muted);font-size:14px;" x-show="!loading.products && filteredProducts.length === 0">
         Nenhum produto encontrado.
       </div>
     </div>

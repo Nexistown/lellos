@@ -3,26 +3,26 @@
     <div class="kpi-card">
       <i class="ph ph-receipt" style="font-size:24px;margin-bottom:4px;"></i>
       <div class="kpi-label">Pedidos hoje</div>
-      <div class="kpi-value text-red">34</div>
-      <div class="kpi-sub"><span class="kpi-up"><i class="ph ph-trend-up"></i> 12%</span> vs ontem</div>
+      <div class="kpi-value text-red" x-text="summary.today?.orders ?? 0"></div>
+      <div class="kpi-sub" x-text="`${summary.today?.delivered ?? 0} entregues · ${summary.today?.cancelled ?? 0} cancelados`"></div>
     </div>
     <div class="kpi-card">
       <i class="ph ph-currency-dollar" style="font-size:24px;margin-bottom:4px;"></i>
       <div class="kpi-label">Faturamento hoje</div>
-      <div class="kpi-value">R$ 1.847</div>
-      <div class="kpi-sub"><span class="kpi-up"><i class="ph ph-trend-up"></i> 8%</span> vs ontem</div>
+      <div class="kpi-value" x-text="fmtTodayRevenue"></div>
+      <div class="kpi-sub" x-text="`${summary.today?.in_delivery ?? 0} em entrega`"></div>
     </div>
     <div class="kpi-card">
       <i class="ph ph-fire" style="font-size:24px;margin-bottom:4px;"></i>
       <div class="kpi-label">Em preparo</div>
-      <div class="kpi-value" style="color:var(--amber);">7</div>
-      <div class="kpi-sub">Ticket médio R$ 54,30</div>
+      <div class="kpi-value" style="color:var(--amber);" x-text="summary.today?.pending ?? 0"></div>
+      <div class="kpi-sub" x-text="`Ticket médio mês ${avgTicketMonth}`"></div>
     </div>
     <div class="kpi-card">
       <i class="ph ph-star" style="font-size:24px;margin-bottom:4px;"></i>
       <div class="kpi-label">Mais vendido</div>
-      <div class="kpi-value" style="font-size:16px;margin-top:2px;">Combo Família</div>
-      <div class="kpi-sub">11 unidades hoje</div>
+      <div class="kpi-value" style="font-size:16px;margin-top:2px;" x-text="topProductLabel"></div>
+      <div class="kpi-sub" x-text="`${summary.products?.active ?? 0} produtos ativos`"></div>
     </div>
   </div>
 
@@ -32,12 +32,12 @@
         <div class="card-title">Pedidos Recentes</div>
         <button class="btn btn-ghost btn-sm" @click="page = 'pedidos'">Ver todos <i class="ph ph-arrow-right"></i></button>
       </div>
-      <table>
+      <div style="padding:16px;color:var(--muted);font-size:13px;" x-show="loading.orders">Carregando…</div>
+      <table x-show="!loading.orders">
         <thead>
           <tr>
             <th>Pedido</th>
             <th>Cliente</th>
-            <th>Itens</th>
             <th>Total</th>
             <th>Status</th>
             <th>Horário</th>
@@ -48,7 +48,6 @@
             <tr style="cursor:pointer;" @click="openOrder(order)">
               <td><span class="fw-bold" x-text="'#' + order.id"></span></td>
               <td x-text="order.client"></td>
-              <td x-text="order.items"></td>
               <td class="fw-bold text-red" x-text="order.total"></td>
               <td><span class="status" :class="statusClass(order.status)" x-html="statusHtml(order.status)"></span></td>
               <td class="text-muted" x-text="order.time"></td>
@@ -56,6 +55,7 @@
           </template>
         </tbody>
       </table>
+      <div style="padding:16px;color:var(--muted);font-size:13px;" x-show="!loading.orders && orders.length === 0">Nenhum pedido ainda.</div>
     </div>
   </div>
 

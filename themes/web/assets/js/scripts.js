@@ -1,10 +1,28 @@
 // ═══════════════════════════════════════════════════════════
 //  CATALOG — Alpine app()
 // ═══════════════════════════════════════════════════════════
+function _readMenuData() {
+  const tag = document.getElementById('menu-data');
+  if (!tag) return { categories: {}, image_palettes: {} };
+  try {
+    return JSON.parse(tag.textContent);
+  } catch (e) {
+    console.error('menu-data parse error', e);
+    return { categories: {}, image_palettes: {} };
+  }
+}
+
 function app() {
+  const data = _readMenuData();
+  const MENU_DATA = data.categories || {};
+  const IMAGE_PALETTES = data.image_palettes || {};
+  const firstKey = Object.keys(MENU_DATA)[0] || '';
+
   return {
     // ── State ──────────────────────────────
-    activeCategory: 'esfihas',
+    menu:           MENU_DATA,
+    palettes:       IMAGE_PALETTES,
+    activeCategory: firstKey,
     searchQuery:    '',
     cart:           [],
     selectedItem:   null,
@@ -13,7 +31,7 @@ function app() {
     showCheckout:   false,
 
     // modal state
-    selectedSize: 'm',
+    selectedSize: null,
     isHalfHalf:   false,
     halfItem:     null,
     searchHalf:   '',
@@ -25,24 +43,34 @@ function app() {
     mercadoPagoUrl: 'https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=SEU_ID_AQUI',
 
     // ── Getters ─────────────────────────────
-    get categoryKeys()  { return Object.keys(MENU_DATA); },
-    get currentCat()    { return MENU_DATA[this.activeCategory]; },
+    get categoryKeys()  { return Object.keys(this.menu); },
+    get currentCat()    { return this.menu[this.activeCategory] || { items: [] }; },
+    get currentHasSizes() { return Array.isArray(this.currentCat.sizes) && this.currentCat.sizes.length > 0; },
     get filteredItems() {
       const q = this.searchQuery.toLowerCase();
-      return this.currentCat.items.filter(i =>
-        i.name.toLowerCase().includes(q) || i.description.toLowerCase().includes(q)
+      return (this.currentCat.items || []).filter(i =>
+        i.name.toLowerCase().includes(q) || (i.description || '').toLowerCase().includes(q)
       );
     },
     get cartCount() { return this.cart.reduce((s, i) => s + i.qty, 0); },
     get cartTotal() { return this.cart.reduce((s, i) => s + i.price * i.qty, 0); },
 
+    selectedCatObj() { return this.menu[this.selectedCat] || null; },
+    selectedHasSizes() {
+      const c = this.selectedCatObj();
+      return !!(c && Array.isArray(c.sizes) && c.sizes.length > 0);
+    },
+    get selectedSizes() {
+      const c = this.selectedCatObj();
+      return c && Array.isArray(c.sizes) ? c.sizes : [];
+    },
     get selectedSizeObj() {
-      if (this.selectedCat !== 'pizzas') return null;
-      return MENU_DATA.pizzas.sizes.find(s => s.key === this.selectedSize);
+      if (!this.selectedHasSizes()) return null;
+      return this.selectedSizes.find(s => s.key === this.selectedSize) || null;
     },
     get unitPrice() {
       if (!this.selectedItem) return 0;
-      if (this.selectedCat === 'pizzas') {
+      if (this.selectedHasSizes()) {
         const mult = this.selectedSizeObj?.multiplier || 1;
         if (this.isHalfHalf && this.halfItem)
           return Math.max(this.selectedItem.basePrice, this.halfItem.basePrice) * mult;
@@ -53,13 +81,13 @@ function app() {
     get filteredHalfPizzas() {
       if (!this.selectedItem) return [];
       const q = this.searchHalf.toLowerCase();
-      return MENU_DATA.pizzas.items.filter(p =>
+      return (this.selectedCatObj()?.items || []).filter(p =>
         p.id !== this.selectedItem?.id &&
         (p.name.toLowerCase().includes(q) || !q)
       );
     },
     get canAddToCart() {
-      if (this.selectedCat === 'pizzas' && this.isHalfHalf && !this.halfItem) return false;
+      if (this.selectedHasSizes() && this.isHalfHalf && !this.halfItem) return false;
       return true;
     },
     get canCheckout() {
@@ -80,7 +108,8 @@ function app() {
       this.halfItem     = null;
       this.searchHalf   = '';
       this.qty          = 1;
-      this.selectedSize = catKey === 'pizzas' ? 'm' : null;
+      const sizes = this.menu[catKey]?.sizes;
+      this.selectedSize = sizes && sizes.length ? sizes[0].key : null;
     },
 
     addToCart() {
@@ -88,16 +117,17 @@ function app() {
         ? `${this.selectedItem.name} / ${this.halfItem.name}`
         : this.selectedItem.name;
       const entry = {
-        id:    `${this.selectedItem.id}-${this.selectedSize || 'un'}-${Date.now()}`,
+        id:    `${this.selectedItem.id}-${this.selectedSize || 'un'}-${this.halfItem?.id || ''}-${Date.now()}`,
+        product_id:      Number(this.selectedItem.id),
+        half_product_id: this.halfItem ? Number(this.halfItem.id) : null,
+        size_key:        this.selectedSize || null,
         name,
         size:  this.selectedSizeObj?.label || null,
         price: this.unitPrice,
         qty:   this.qty,
         image: this.selectedItem.image,
       };
-      const existing = this.cart.find(i => i.id === entry.id);
-      if (existing) existing.qty += entry.qty;
-      else this.cart.push(entry);
+      this.cart.push(entry);
       this.selectedItem = null;
     },
 
@@ -108,23 +138,42 @@ function app() {
       if (item.qty <= 0) this.cart = this.cart.filter(i => i.id !== id);
     },
 
-    confirmCheckout() {
-      const orderId = Math.floor(1000 + Math.random() * 9000);
-
-      const baseUrl   = window.location.origin + '/';
-      const returnUrl = `${baseUrl}pedido/confirmado`
-        + `?order_id=${orderId}`
-        + `&name=${encodeURIComponent(this.customerName)}`
-        + `&phone=${encodeURIComponent(this.customerPhone.replace(/\D/g, ''))}`;
-
-      const mpUrl = this.mercadoPagoUrl + '&back_urls[success]=' + encodeURIComponent(returnUrl);
-
-      window.open(mpUrl, '_blank');
-
-      this.cart         = [];
-      this.showCheckout = false;
-      this.customerName = '';
-      this.customerPhone= '';
+    async confirmCheckout() {
+      if (this._submitting) return;
+      this._submitting = true;
+      const items = this.cart.map(c => ({
+        product_id: c.product_id,
+        qty: c.qty,
+        size_key: c.size_key || null,
+        half_product_id: c.half_product_id || null,
+      }));
+      try {
+        const res = await fetch('/checkout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            customer: { name: this.customerName, phone: this.customerPhone },
+            items,
+          }),
+        });
+        if (!res.ok) {
+          const detail = await res.text();
+          alert('Erro ao finalizar pedido: ' + detail);
+          return;
+        }
+        const data = await res.json();
+        if (data.init_point) {
+          window.location.href = data.init_point;
+        } else {
+          window.location.href = `/pedido/confirmado?order_id=${data.order_id}`;
+        }
+        this.cart         = [];
+        this.showCheckout = false;
+        this.customerName = '';
+        this.customerPhone= '';
+      } finally {
+        this._submitting = false;
+      }
     },
 
     formatPhone(e) {
@@ -135,6 +184,9 @@ function app() {
     },
 
     // ── Helpers ─────────────────────────────
+    imageUrl(item) {
+      return item && item.image_url ? item.image_url : null;
+    },
     imageEmoji(key) {
       if (!key) return '🍽️';
       if (key.startsWith('pizza'))  return '🍕';
@@ -143,44 +195,26 @@ function app() {
       if (key.startsWith('bebida')) return '🥤';
       return '🍽️';
     },
-    imageBg(key) { return (IMAGE_PALETTES[key] || {}).bg || '#C8151B'; },
+    imageBg(key) { return (this.palettes[key] || {}).bg || '#C8151B'; },
 
     displayPrice(item, catKey) {
-      if (catKey === 'pizzas')
-        return `A partir de R$ ${item.basePrice.toFixed(2).replace('.', ',')}`;
-      return `R$ ${item.price?.unit.toFixed(2).replace('.', ',')}`;
+      const cat = this.menu[catKey];
+      if (cat && Array.isArray(cat.sizes) && cat.sizes.length > 0)
+        return `A partir de R$ ${(item.basePrice || 0).toFixed(2).replace('.', ',')}`;
+      return `R$ ${(item.price?.unit || 0).toFixed(2).replace('.', ',')}`;
     },
     fmt(v) { return `R$ ${(v || 0).toFixed(2).replace('.', ',')}`; },
   };
 }
 
 // ═══════════════════════════════════════════════════════════
-//  CONFIRM PURCHASE — DOM script (no Alpine)
+//  CONFIRM PURCHASE — wires support button (server renders order data)
 // ═══════════════════════════════════════════════════════════
 document.addEventListener('DOMContentLoaded', () => {
-  const orderNumberEl = document.getElementById('order-number');
-  if (!orderNumberEl) return;
-
-  const params  = new URLSearchParams(window.location.search);
-  const orderId = params.get('order_id') || Math.floor(1000 + Math.random() * 9000);
-  const name    = params.get('name')     || 'Cliente';
-  const phone   = params.get('phone')    || '';
-
-  function maskPhone(p) {
-    const d = p.replace(/\D/g, '');
-    if (d.length < 8) return p;
-    const vis    = d.slice(0, d.length - 4);
-    const ddd    = vis.slice(0, 2);
-    const prefix = vis.slice(2);
-    return `(${ddd}) ${prefix}****`;
-  }
-
-  orderNumberEl.textContent = '#' + orderId;
-  document.getElementById('customer-name').textContent  = name;
-  document.getElementById('customer-phone').textContent = phone ? maskPhone(phone) : '';
-
+  const waBtn = document.getElementById('whatsapp-btn');
+  if (!waBtn) return;
+  const orderId = waBtn.dataset.orderId || '';
   const SUPPORT_PHONE = '5586999999999';
   const msg = encodeURIComponent(`Olá, tive um problema com meu pedido #${orderId}`);
-  const waBtn = document.getElementById('whatsapp-btn');
-  if (waBtn) waBtn.href = `https://wa.me/${SUPPORT_PHONE}?text=${msg}`;
+  waBtn.href = `https://wa.me/${SUPPORT_PHONE}?text=${msg}`;
 });

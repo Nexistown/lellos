@@ -3,7 +3,7 @@
     <button class="pill"
       :class="activeCategory === key && !searchQuery ? 'active' : ''"
       @click="setCategory(key)"
-      x-text="MENU_DATA[key].icon + ' ' + MENU_DATA[key].label">
+      x-text="menu[key].icon + ' ' + menu[key].label">
     </button>
   </template>
 </div>

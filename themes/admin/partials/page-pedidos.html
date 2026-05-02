@@ -36,9 +36,9 @@
             <td class="fw-bold text-red" x-text="order.total"></td>
             <td>
               <select class="form-select" style="padding:4px 8px;font-size:12px;width:auto;"
-                x-model="order.status" @change="updateOrderStatus(order)">
+                @change="order.status = $event.target.value; updateOrderStatus(order)">
                 <template x-for="s in orderStatuses" :key="s.key">
-                  <option :value="s.key" x-text="s.label"></option>
+                  <option :value="s.key" :selected="order.status === s.key" x-text="s.label"></option>
                 </template>
               </select>
             </td>
