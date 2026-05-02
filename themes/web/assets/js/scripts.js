@@ -126,6 +126,7 @@ function app() {
         price: this.unitPrice,
         qty:   this.qty,
         image: this.selectedItem.image,
+        image_url: this.selectedItem.image_url || null,
       };
       this.cart.push(entry);
       this.selectedItem = null;
