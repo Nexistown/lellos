@@ -2,18 +2,18 @@ from fastapi import FastAPI, Depends, APIRouter
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.staticfiles import StaticFiles
 
-from source.app.admin.auth import AuthController
-from source.app.admin.business_hour import BusinessHourController
-from source.app.admin.dashboard import DashboardController
-from source.app.admin.order import OrderController
-from source.app.admin.product import ProductController as AdminProductController
-from source.app.admin.report import ReportController
-from source.app.admin.setting import SettingController
+from source.app.admin.auth import Auth
+from source.app.admin.business_hour import BusinessHour
+from source.app.admin.categories import Categories
+from source.app.admin.dashboard import Dashboard
+from source.app.admin.orders import Orders
+from source.app.admin.products import Products as AdminProductController
+from source.app.admin.report import Report
+from source.app.admin.settings import Settings
 from source.app.admin.summary import SummaryController
-from source.app.menu import MenuController
-from source.app.product import ProductController
+from source.app.product import Product
 from source.app.web import Web
-from source.app.webhook import WebhookController
+from source.app.webhook import Webhook
 from source.boot.config import CONF_SESSION_SECRET_KEY
 from source.core.middlewares import auth_middleware
 
@@ -32,24 +32,23 @@ app.add_api_route("/pedido/confirmado", web.confirm, methods=["GET"])
 app.add_api_route("/checkout", web.checkout, methods=["POST"], status_code=201)
 
 # --- API ---
-menu = MenuController()
-products = ProductController()
-app.add_api_route("/api/menu", menu.index, methods=["GET"])
+products = Product()
 app.add_api_route("/api/products", products.index, methods=["GET"])
 
 # --- WEBHOOK ---
-webhook = WebhookController()
+webhook = Webhook()
 app.add_api_route("/webhook/mercadopago", webhook.mercadopago, methods=["POST"])
 
 # --- ADMIN ---
-auth = AuthController()
-dashboard = DashboardController()
+auth = Auth()
+dashboard = Dashboard()
 summary = SummaryController()
-orders = OrderController()
+orders = Orders()
 admin_products = AdminProductController()
-reports = ReportController()
-settings = SettingController()
-business_hours = BusinessHourController()
+reports = Report()
+settings = Settings()
+business_hours = BusinessHour()
+admin_categories = Categories()
 
 app.add_api_route("/admin/login", auth.show, methods=["GET"])
 app.add_api_route("/admin/login", auth.login, methods=["POST"])
@@ -79,5 +78,7 @@ admin_router.add_api_route("/api/settings", settings.update, methods=["PATCH"])
 
 admin_router.add_api_route("/api/business-hours", business_hours.index, methods=["GET"])
 admin_router.add_api_route("/api/business-hours", business_hours.update, methods=["PUT"])
+
+admin_router.add_api_route("/api/categories", admin_categories.index, methods=["GET"])
 
 app.include_router(admin_router, prefix="/admin")

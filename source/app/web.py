@@ -1,14 +1,124 @@
-from fastapi import Request
+import json
+import logging
 
+from fastapi import HTTPException, Request
+
+from source.app.schemas.checkout import CheckoutPayload
+from source.boot.config import IMAGE_PALETTES
+from source.boot.helpers import transform_to_float, has_sizes, serialize_product
 from source.core.controller import Controller
+from source.models.category import Category
+from source.models.customer import Customer
+from source.models.order import Order
+from source.models.pizza_size import PizzaSize
+from source.models.product import Product
+from source.support.checkout import process_checkout
+from source.support.mercadopago import MercadoPagoError, create_preference
+
+LOG = logging.getLogger(__name__)
+
+
+def _mask_phone(digits: str) -> str:
+    digits = "".join(c for c in (digits or "") if c.isdigit())
+    if len(digits) < 8:
+        return digits
+    visible = digits[: len(digits) - 4]
+    ddd, prefix = visible[:2], visible[2:]
+    return f"({ddd}) {prefix}****"
+
+
+def _serialize_size(row) -> dict:
+    return {
+        "key": row.size_key.lower(),
+        "label": row.label,
+        "multiplier": transform_to_float(row.multiplier),
+    }
 
 
 class Web(Controller):
     async def index(self, request: Request):
-        return self._view.render(request, "web/catalog.html")
+        categories = await Category().find("active = 1").order("sort_order ASC, id ASC").fetch(all=True)
+        sizes = await PizzaSize().order("sort_order ASC, id ASC").fetch(all=True)
+        products = await Product().find("active = 1").order("category_id ASC, id ASC").fetch(all=True)
+
+        products_by_category: dict[int, list[dict]] = {}
+        for product in products:
+            products_by_category.setdefault(product.category_id, []).append(product)
+
+        serialized_sizes = [_serialize_size(size) for size in sizes]
+
+        menu: dict[str, dict] = {}
+        for category in categories:
+            slug = category.slug
+            with_base_price = has_sizes(slug)
+            bucket = {
+                "label": category.label,
+                "icon": category.icon,
+                "items": [
+                    serialize_product(product.data(), with_base_price)
+                    for product in products_by_category.get(category.id, [])
+                ],
+            }
+            if with_base_price:
+                bucket["sizes"] = serialized_sizes
+            menu[slug] = bucket
+
+        menu = {"categories": menu, "image_palettes": IMAGE_PALETTES}
+
+        return self._view.render(
+            request,
+            "web/catalog.html",
+            {"menu_json": json.dumps(menu, ensure_ascii=False)},
+        )
 
     async def confirm(self, request: Request, order_id: int):
-        return self._view.render(request, "web/confirm-purchase.html")
+        order = await Order().find("id = :id", id=order_id).fetch()
+        if order is None:
+            raise HTTPException(status_code=404, detail="order not found")
+        customer = await Customer().find("id = :id", id=order.customer_id).fetch()
+        ctx = {
+            "order": {
+                "id": order.id,
+                "status": order.status,
+                "total": float(order.total),
+                "init_point": order.mp_init_point,
+            },
+            "customer": {
+                "name": customer.name if customer else "",
+                "phone_masked": _mask_phone(customer.phone if customer else ""),
+            },
+        }
+        return self._view.render(request, "web/confirm-purchase.html", ctx)
 
-    async def checkout(self, request: Request):
-        return {"order_id": 0, "init_point": "", "preference_id": ""}
+    async def checkout(self, request: Request, payload: CheckoutPayload):
+        result, priced = await process_checkout(payload)
+
+        success_url = f"{str(request.base_url).rstrip('/')}/pedido/confirmado?order_id={result.order_id}"
+        try:
+            mp = await create_preference(
+                order_id=result.order_id,
+                priced=priced,
+                delivery_fee=result.delivery_fee,
+                payer_name=payload.customer.name,
+                payer_phone=payload.customer.phone,
+                success_url=success_url,
+            )
+        except MercadoPagoError as e:
+            LOG.warning("checkout sem MP: %s", e)
+            mp = {"preference_id": "", "init_point": ""}
+
+        if mp["preference_id"] or mp["init_point"]:
+            order = await Order().find("id = :id", id=result.order_id).fetch()
+            if order is not None:
+                order.mp_preference_id = mp["preference_id"] or None
+                order.mp_init_point = mp["init_point"] or None
+                await order.save()
+
+        return {
+            "order_id": result.order_id,
+            "preference_id": mp["preference_id"],
+            "init_point": mp["init_point"],
+            "subtotal": float(result.subtotal),
+            "delivery_fee": float(result.delivery_fee),
+            "total": float(result.total),
+        }

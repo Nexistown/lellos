@@ -36,7 +36,7 @@ Pré-requisito de todo o resto. Sem persistência real, controllers seguem stub.
 
 Bloqueia todos os endpoints `/admin/*` antes de implementá-los.
 
-- [x] Hash de senha com `argon2-cli` ou `passlib[bcrypt]` no `AuthController.login`
+- [x] Hash de senha com `argon2-cli` ou `passlib[bcrypt]` no `Auth.login`
 - [x] Geração de token via `secrets.token_urlsafe(48)` e persistência em `sessions`
 - [x] Validar credenciais contra `admin_users` (email + hash + active)
 - [x] Middleware `source/core/middleware/auth.py` que:
@@ -47,59 +47,59 @@ Bloqueia todos os endpoints `/admin/*` antes de implementá-los.
 - [x] Aplicar middleware em todas as rotas `/admin/*` exceto `/admin/login`
 - [x] Renderização de erro no template de login (`error` no contexto)
 - [ ] Job/script de limpeza de sessões expiradas (`scripts/cleanup_sessions.py`) + task `poe cleanup`
-- [ ] Cookie `secure=True` quando `APP_ENV=production`
+- [x] Cookie `secure=True` quando `APP_ENV=production`
 
 ---
 
 ## Fase 3 — Catálogo público (read path)
 
-- [ ] Implementar `MenuController.index` lendo `categories` + `products` + `pizza_sizes` + paletas de imagem
-- [ ] Implementar `ProductController.index` com filtro por `category` (slug)
-- [ ] `Web.index` injeta `menu_json` no template (`<script id="menu-data">`)
-- [ ] Refatorar `themes/web/assets/js/scripts.js` para ler `menu-data` do DOM em vez de importar `data.js`
-- [ ] Endpoint `GET /api/menu` testado contra dados reais
-- [ ] Imagens dos produtos servidas a partir de `shared/assets/images/products/`
+- [x] Implementar `Menu.index` lendo `categories` + `products` + `pizza_sizes` + paletas de imagem
+- [x] Implementar `Product.index` com filtro por `category` (slug)
+- [x] `Web.index` injeta `menu_json` no template (`<script id="menu-data">`)
+- [x] Refatorar `themes/web/assets/js/scripts.js` para ler `menu-data` do DOM em vez de importar `data.js`
+- [x] Endpoint `GET /api/menu` testado contra dados reais
+- [ ] Imagens dos produtos servidas a partir de `storage/images` e upload usando o componente `coffeecode-uploader`
 
 ---
 
 ## Fase 4 — Checkout + Mercado Pago
 
-- [ ] Validar payload do `POST /checkout` com Pydantic
-- [ ] `Web.checkout`:
+- [x] Validar payload do `POST /checkout` com Pydantic
+- [x] `Web.checkout`:
   - Upsert em `customers` por `phone`
   - Cálculo de preço (unit/base × multiplier; meio-a-meio = MAX(base_price))
   - Insert em `orders` com `status='aguardando'`
   - Insert em `order_items` com snapshots
-- [ ] Integração Mercado Pago (SDK oficial ou HTTP direto):
+- [x] Integração Mercado Pago (SDK oficial ou HTTP direto):
   - `mp_access_token` lido de `settings`
   - Cria preferência com `back_urls.success` e `external_reference`
   - Persiste `mp_preference_id` e `mp_init_point` em `orders`
-- [ ] `Web.confirm` busca pedido por `order_id`, mascara telefone, retorna 404 se inexistente
-- [ ] `WebhookController.mercadopago`:
+- [x] `Web.confirm` busca pedido por `order_id`, mascara telefone, retorna 404 se inexistente
+- [x] `Webhook.mercadopago`:
   - Validar `x-signature` (HMAC)
   - Buscar payment via API MP
   - Upsert em `payments` (UNIQUE `provider, external_id`)
   - Atualizar `orders.status` conforme status do payment
   - Idempotente (200 mesmo se duplicado)
-- [ ] Trigger ou validação aplicacional: `total = subtotal + delivery_fee`
+- [x] Trigger ou validação aplicacional: `total = subtotal + delivery_fee`
 
 ---
 
 ## Fase 5 — Painel admin (writes)
 
-- [ ] `SummaryController.index` — KPIs reais (queries agregadas)
-- [ ] `OrderController` — listagem com filtros (status, q, from, to, paginação) + detalhe + update status/notes
-- [ ] `ProductController` admin — CRUD completo + soft delete (`active=0`)
-- [ ] Upload de imagem (`POST /admin/api/products/{id}/image`):
+- [x] `Summary.index` — KPIs reais (queries agregadas)
+- [x] `OrderController` — listagem com filtros (status, q, from, to, paginação) + detalhe + update status/notes
+- [x] `ProductController` admin — CRUD completo + soft delete (`active=0`)
+- [x] Upload de imagem (`POST /admin/api/products/{id}/image`):
   - `multipart/form-data`, validar mime e tamanho (5 MB)
   - Salvar em `shared/assets/images/products/{id}.{ext}` via `coffeecode-uploader`
   - Otimizar via `coffeecode-optimizer` + cropper se necessário
   - Atualizar `products.image_url`
-- [ ] `ReportController` — queries agregadas para `weekly`, `categories`, `top`
-- [ ] `SettingController` — read/update key-value em `settings`
-- [ ] `BusinessHourController` — read/replace dos 7 dias
-- [ ] Conectar Alpine do `dash.html` aos endpoints reais (substituir mocks)
-- [ ] Estados de loading/erro nos modais
+- [x] `ReportController` — queries agregadas para `weekly`, `categories`, `top`
+- [x] `SettingController` — read/update key-value em `settings`
+- [x] `BusinessHourController` — read/replace dos 7 dias
+- [x] Conectar Alpine do `dash.html` aos endpoints reais (substituir mocks)
+- [x] Estados de loading/erro nos modais
 
 ---
 

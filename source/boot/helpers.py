@@ -52,3 +52,35 @@ def redirect(url: str, session_cookie: dict = None):
 
 def get_flashed_messages(request):
     return request.session.pop("flash", [])
+
+
+def transform_to_float(value) -> float | None:
+    from decimal import Decimal
+
+    if value is None:
+        return 0.0
+
+    if isinstance(value, Decimal):
+        return float(value)
+
+    return float(value)
+
+
+def serialize_product(row: dict, with_base_price: bool) -> dict:
+    item = {
+        "id": str(row["id"]),
+        "name": row["name"],
+        "description": row.get("description") or "",
+        "image": row.get("image_key") or "",
+        "image_url": row.get("image_url"),
+        "popular": bool(row.get("popular")),
+    }
+    if with_base_price:
+        item["basePrice"] = transform_to_float(row.get("base_price"))
+    else:
+        item["price"] = {"unit": transform_to_float(row.get("unit_price"))}
+    return item
+
+
+def has_sizes(slug: str) -> bool:
+    return slug.startswith("pizzas")

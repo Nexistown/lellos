@@ -1,3 +1,5 @@
+import os
+
 from fastapi import Request, Form
 
 from source.boot.config import CONF_SESSION_COOKIE, CONF_SESSION_MAX_AGE
@@ -6,7 +8,7 @@ from source.core.controller import Controller
 from source.models.auth import Auth
 
 
-class AuthController(Controller):
+class Auth(Controller):
     async def show(self, request: Request):
         auth_user = await Auth.user(request)
         if auth_user:
@@ -33,7 +35,7 @@ class AuthController(Controller):
             "value": session_id,
             "max_age": CONF_SESSION_MAX_AGE,
             "httponly": True,
-            "secure": False,
+            "secure": True if os.getenv("APP_ENV") == "production" else False,
             "samesite": "lax",
             "path": "/",
         })
