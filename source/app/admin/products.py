@@ -25,7 +25,7 @@ def _serialize(product: Product) -> dict:
     }
 
 
-class Products(Controller):
+class ProductsAdmin(Controller):
     async def index(
             self,
             request: Request,

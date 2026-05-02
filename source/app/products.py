@@ -6,7 +6,7 @@ from source.models.category import Category
 from source.models.product import Product
 
 
-class Product(Controller):
+class Products(Controller):
     async def index(self, request: Request, category: str | None = None):
         if category:
             cat = await Category().find("slug = :slug AND active = 1", slug=category).fetch()

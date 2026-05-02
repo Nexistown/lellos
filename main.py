@@ -7,11 +7,11 @@ from source.app.admin.business_hours import BusinessHours
 from source.app.admin.categories import Categories
 from source.app.admin.dashboard import Dashboard
 from source.app.admin.orders import Orders
-from source.app.admin.products import Products
+from source.app.admin.products import ProductsAdmin
 from source.app.admin.report import Report
 from source.app.admin.settings import Settings
 from source.app.admin.summary import SummaryController
-from source.app.product import Product
+from source.app.products import Products
 from source.app.web import Web
 from source.app.webhook import Webhook
 from source.boot.config import CONF_SESSION_SECRET_KEY
@@ -33,7 +33,7 @@ app.add_api_route("/pedido/confirmado", web.confirm, methods=["GET"])
 app.add_api_route("/checkout", web.checkout, methods=["POST"], status_code=201)
 
 # --- API ---
-products = Product()
+products = Products()
 app.add_api_route("/api/products", products.index, methods=["GET"])
 
 # --- WEBHOOK ---
@@ -45,7 +45,7 @@ login = Login()
 dashboard = Dashboard()
 summary = SummaryController()
 orders = Orders()
-admin_products = Products()
+admin_products = ProductsAdmin()
 reports = Report()
 settings = Settings()
 business_hours = BusinessHours()
