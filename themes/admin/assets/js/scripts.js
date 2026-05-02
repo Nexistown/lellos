@@ -217,22 +217,25 @@ function admin() {
       };
     },
 
-    async loadSummary() {
-      this.loading.summary = true; this.errors.summary = null;
+    async loadSummary({ silent = false } = {}) {
+      if (!silent) this.loading.summary = true;
+      this.errors.summary = null;
       try { this.summary = await api('GET', '/admin/api/summary'); }
       catch (e) { this.errors.summary = e.message; }
-      finally { this.loading.summary = false; }
+      finally { if (!silent) this.loading.summary = false; }
     },
-    async loadOrders() {
-      this.loading.orders = true; this.errors.orders = null;
+    async loadOrders({ silent = false } = {}) {
+      if (!silent) this.loading.orders = true;
+      this.errors.orders = null;
       try {
         const data = await api('GET', '/admin/api/orders?page=1&page_size=100');
         this.orders = (data.items || []).map(o => this._shapeOrder(o));
       } catch (e) { this.errors.orders = e.message; }
-      finally { this.loading.orders = false; }
+      finally { if (!silent) this.loading.orders = false; }
     },
-    async loadProducts() {
-      this.loading.products = true; this.errors.products = null;
+    async loadProducts({ silent = false } = {}) {
+      if (!silent) this.loading.products = true;
+      this.errors.products = null;
       try {
         const list = await api('GET', '/admin/api/products?active=all');
         this.productsList = list.map(p => ({
@@ -251,10 +254,11 @@ function admin() {
           popular: !!p.popular,
         }));
       } catch (e) { this.errors.products = e.message; }
-      finally { this.loading.products = false; }
+      finally { if (!silent) this.loading.products = false; }
     },
-    async loadReports() {
-      this.loading.reports = true; this.errors.reports = null;
+    async loadReports({ silent = false } = {}) {
+      if (!silent) this.loading.reports = true;
+      this.errors.reports = null;
       try {
         const [w, c, t] = await Promise.all([
           api('GET', '/admin/api/reports/weekly'),
@@ -263,7 +267,7 @@ function admin() {
         ]);
         this.reports = { weekly: w, categories: c, top: t };
       } catch (e) { this.errors.reports = e.message; }
-      finally { this.loading.reports = false; }
+      finally { if (!silent) this.loading.reports = false; }
     },
     async loadSettings() {
       this.loading.settings = true; this.errors.settings = null;
@@ -332,11 +336,19 @@ function admin() {
       }
     },
     async refreshAfterOrder() {
-      await Promise.all([this.loadSummary(), this.loadOrders(), this.loadReports()]);
+      await Promise.all([
+        this.loadSummary({ silent: true }),
+        this.loadOrders({ silent: true }),
+        this.loadReports({ silent: true }),
+      ]);
       this._knownOrderIds = new Set(this.orders.map(o => o.id));
     },
     async refreshAfterProduct() {
-      await Promise.all([this.loadSummary(), this.loadProducts(), this.loadReports()]);
+      await Promise.all([
+        this.loadSummary({ silent: true }),
+        this.loadProducts({ silent: true }),
+        this.loadReports({ silent: true }),
+      ]);
     },
     async updateOrderStatus(order) {
       try {
@@ -450,7 +462,7 @@ function admin() {
       try {
         await api('PATCH', `/admin/api/products/${p.id}`, { active: !p.active });
         p.active = !p.active;
-        await this.loadSummary();
+        await this.loadSummary({ silent: true });
       } catch (err) {
         this.showToast({ type: 'error', icon: 'ph ph-warning', title: 'Erro', message: err.detail || err.message });
       }
@@ -487,7 +499,11 @@ function admin() {
       this._polling = true;
       try {
         const before = this._knownOrderIds;
-        await Promise.all([this.loadSummary(), this.loadOrders(), this.loadReports()]);
+        await Promise.all([
+          this.loadSummary({ silent: true }),
+          this.loadOrders({ silent: true }),
+          this.loadReports({ silent: true }),
+        ]);
         const after = new Set(this.orders.map(o => o.id));
         const newIds = [...after].filter(id => !before.has(id));
         this._knownOrderIds = after;
