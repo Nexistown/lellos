@@ -5,17 +5,15 @@ description = "Projeto para catálogo virtual da empresa Lellos Esfiharia e Pizz
 requires-python = ">=3.12"
 dependencies = [
     "aiodatalayer>=2.3.0",
-    "alembic>=1.13.0",
     "bcrypt>=4.0.0",
     "coffeecode-optimizer>=1.0.0",
-    "coffeecode-paginator>=1.0.0",
     "coffeecode-uploader>=2.0.0",
     "fastapi[standard]>=0.136.1",
     "itsdangerous>=2.2.0",
     "jinja2>=3.1.6",
     "pymysql>=1.1.0",
     "python-dotenv>=1.2.2",
-    "sqlalchemy>=2.0.0",
+    "yoyo-migrations>=9.0.0",
 ]
 
 [dependency-groups]
@@ -28,7 +26,7 @@ dev = [
   dev-server = "uvicorn main:app --reload"
   db-up = "docker compose up -d --wait"
   db-down = "docker compose down"
-  migrate = "alembic upgrade head"
+  migrate = "python -m scripts.migrate"
   create-admin = "python -m scripts.create_admin"
   seed = "python -m scripts.seed"
 
