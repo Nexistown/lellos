@@ -1,28 +1,37 @@
-from datalayer.connection import Connection
 from fastapi import HTTPException, Query, Request
 
 from source.app.schemas.admin import AdminOrderUpdate
 from source.core.controller import Controller
+from source.models.customer import Customer
 from source.models.order import Order
+from source.models.order_item import OrderItem
 
 
-def _build_filters(
+async def _build_orders_filter(
     status: str | None, q: str | None, from_: str | None, to: str | None
 ) -> tuple[str, dict]:
     where = ["1=1"]
     params: dict = {}
     if status:
-        where.append("o.status = :status")
+        where.append("status = :status")
         params["status"] = status
-    if q:
-        where.append("(c.name LIKE :q OR c.phone LIKE :q OR CAST(o.id AS CHAR) LIKE :q)")
-        params["q"] = f"%{q}%"
     if from_:
-        where.append("o.created_at >= :from_dt")
+        where.append("created_at >= :from_dt")
         params["from_dt"] = from_
     if to:
-        where.append("o.created_at < :to_dt")
+        where.append("created_at < :to_dt")
         params["to_dt"] = to
+    if q:
+        like = f"%{q}%"
+        customers = await (
+            Customer().find("name LIKE :q OR phone LIKE :q", q=like).fetch(all=True)
+        )
+        ors = ["CAST(id AS CHAR) LIKE :q_like"]
+        params["q_like"] = like
+        if customers:
+            ids_csv = ",".join(str(int(c.id)) for c in customers)
+            ors.append(f"customer_id IN ({ids_csv})")
+        where.append("(" + " OR ".join(ors) + ")")
     return " AND ".join(where), params
 
 
@@ -41,122 +50,109 @@ class Orders(Controller):
         page_size = max(1, min(page_size, 200))
         offset = (page - 1) * page_size
 
-        driver = await Connection.driver()
-        grammar = Connection.grammar()
-        clause, params = _build_filters(status, q, from_, to)
-
-        sql, p = grammar.translate(
-            f"""
-            SELECT COUNT(*) AS total
-            FROM orders o
-            JOIN customers c ON c.id = o.customer_id
-            WHERE {clause}
-            """,
-            params,
+        condition, params = await _build_orders_filter(status, q, from_, to)
+        total = await Order().find(condition, **params).count()
+        orders = await (
+            Order()
+            .find(condition, **params)
+            .order("created_at DESC, id DESC")
+            .limit(page_size)
+            .offset(offset)
+            .fetch(all=True)
         )
-        total = int((await driver.fetch(sql, p))[0]["total"] or 0)
 
-        list_params = dict(params, limit=page_size, offset=offset)
-        sql, p = grammar.translate(
-            f"""
-            SELECT o.id, o.status, o.subtotal, o.delivery_fee, o.total,
-                   o.notes, o.mp_init_point, o.created_at, o.updated_at,
-                   c.name AS customer_name, c.phone AS customer_phone,
-                   COALESCE((SELECT SUM(qty) FROM order_items WHERE order_id = o.id), 0) AS items_qty,
-                   (SELECT COUNT(*) FROM order_items WHERE order_id = o.id) AS items_count
-            FROM orders o
-            JOIN customers c ON c.id = o.customer_id
-            WHERE {clause}
-            ORDER BY o.created_at DESC, o.id DESC
-            LIMIT :limit OFFSET :offset
-            """,
-            list_params,
-        )
-        rows = await driver.fetch(sql, p)
+        customer_ids = list({o.customer_id for o in orders})
+        customers_by_id: dict = {}
+        if customer_ids:
+            customers = await Customer().in_("id", customer_ids).fetch(all=True)
+            customers_by_id = {c.id: c for c in customers}
+
+        order_ids = [o.id for o in orders]
+        items_qty: dict = {}
+        items_count: dict = {}
+        if order_ids:
+            order_items = await (
+                OrderItem()
+                .in_("order_id", order_ids)
+                .columns("order_id, qty")
+                .fetch(all=True)
+            )
+            for it in order_items:
+                oid = it.order_id
+                items_qty[oid] = items_qty.get(oid, 0) + int(it.qty or 0)
+                items_count[oid] = items_count.get(oid, 0) + 1
 
         items = [
             {
-                "id": r["id"],
-                "status": r["status"],
-                "subtotal": float(r["subtotal"]),
-                "delivery_fee": float(r["delivery_fee"]),
-                "total": float(r["total"]),
-                "notes": r["notes"],
-                "init_point": r["mp_init_point"],
-                "created_at": r["created_at"].isoformat() if r["created_at"] else None,
-                "items_qty": int(r["items_qty"] or 0),
-                "items_count": int(r["items_count"] or 0),
-                "customer": {"name": r["customer_name"], "phone": r["customer_phone"]},
+                "id": o.id,
+                "status": o.status,
+                "subtotal": float(o.subtotal),
+                "delivery_fee": float(o.delivery_fee),
+                "total": float(o.total),
+                "notes": o.notes,
+                "init_point": o.mp_init_point,
+                "created_at": o.created_at,
+                "items_qty": items_qty.get(o.id, 0),
+                "items_count": items_count.get(o.id, 0),
+                "customer": {
+                    "name": customers_by_id[o.customer_id].name
+                    if o.customer_id in customers_by_id
+                    else None,
+                    "phone": customers_by_id[o.customer_id].phone
+                    if o.customer_id in customers_by_id
+                    else None,
+                },
             }
-            for r in rows
+            for o in orders
         ]
         return {"items": items, "page": page, "page_size": page_size, "total": total}
 
     async def show(self, request: Request, id: int):
-        driver = await Connection.driver()
-        grammar = Connection.grammar()
-        sql, p = grammar.translate(
-            """
-            SELECT o.id, o.status, o.subtotal, o.delivery_fee, o.total,
-                   o.notes, o.mp_init_point, o.mp_preference_id,
-                   o.created_at, o.updated_at,
-                   c.id AS customer_id, c.name AS customer_name, c.phone AS customer_phone
-            FROM orders o
-            JOIN customers c ON c.id = o.customer_id
-            WHERE o.id = :id
-            """,
-            {"id": id},
-        )
-        row = await driver.fetch_one(sql, p)
-        if row is None:
+        order = await Order().find_by_id(id)
+        if order is None:
             raise HTTPException(status_code=404, detail="order not found")
 
-        sql, p = grammar.translate(
-            """
-            SELECT id, product_id, product_name, product_image_key, size_key, size_label,
-                   half_product_id, half_product_name, unit_price, qty, subtotal
-            FROM order_items WHERE order_id = :id ORDER BY id ASC
-            """,
-            {"id": id},
+        customer = await Customer().find_by_id(order.customer_id)
+        items = await (
+            OrderItem().find("order_id = :id", id=id).order("id ASC").fetch(all=True)
         )
-        items = await driver.fetch(sql, p)
 
         return {
-            "id": row["id"],
-            "status": row["status"],
-            "subtotal": float(row["subtotal"]),
-            "delivery_fee": float(row["delivery_fee"]),
-            "total": float(row["total"]),
-            "notes": row["notes"],
-            "init_point": row["mp_init_point"],
-            "preference_id": row["mp_preference_id"],
-            "created_at": row["created_at"].isoformat() if row["created_at"] else None,
-            "updated_at": row["updated_at"].isoformat() if row["updated_at"] else None,
+            "id": order.id,
+            "status": order.status,
+            "subtotal": float(order.subtotal),
+            "delivery_fee": float(order.delivery_fee),
+            "total": float(order.total),
+            "notes": order.notes,
+            "init_point": order.mp_init_point,
+            "preference_id": order.mp_preference_id,
+            "created_at": order.created_at,
+            "updated_at": order.updated_at,
             "customer": {
-                "id": row["customer_id"],
-                "name": row["customer_name"],
-                "phone": row["customer_phone"],
+                "id": customer.id if customer else None,
+                "name": customer.name if customer else None,
+                "phone": customer.phone if customer else None,
             },
             "items": [
                 {
-                    "id": it["id"],
-                    "product_id": it["product_id"],
-                    "product_name": it["product_name"],
-                    "product_image_key": it["product_image_key"],
-                    "size_key": it["size_key"],
-                    "size_label": it["size_label"],
-                    "half_product_id": it["half_product_id"],
-                    "half_product_name": it["half_product_name"],
-                    "unit_price": float(it["unit_price"]),
-                    "qty": int(it["qty"]),
-                    "subtotal": float(it["subtotal"]),
+                    "id": it.id,
+                    "product_id": it.product_id,
+                    "product_name": it.product_name,
+                    "product_image_key": it.product_image_key,
+                    "size_key": it.size_key,
+                    "size_label": it.size_label,
+                    "half_product_id": it.half_product_id,
+                    "half_product_name": it.half_product_name,
+                    "unit_price": float(it.unit_price),
+                    "qty": int(it.qty),
+                    "subtotal": float(it.subtotal),
                 }
                 for it in items
             ],
         }
 
     async def update(self, request: Request, id: int, payload: AdminOrderUpdate):
-        order = await Orders().find("id = :id", id=id).fetch()
+        order = await Order().find_by_id(id)
         if order is None:
             raise HTTPException(status_code=404, detail="order not found")
         if payload.status is not None:
