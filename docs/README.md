@@ -43,6 +43,7 @@ lellos/
 - **Deploy em produção:** [`deploy.md`](deploy.md).
 - **Incidentes / runbook:** [`incidents.md`](incidents.md).
 - **Acesso remoto ao banco:** [`db-access.md`](db-access.md).
+- **Custos do projeto:** [`custos.md`](custos.md).
 - **Plano de notificações Telegram:** [`notificacoes-telegram.md`](notificacoes-telegram.md).
 
 ## Convenções

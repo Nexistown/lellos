@@ -12,6 +12,7 @@ Documentação adicional em [`docs/`](docs/):
 - [`docs/deploy.md`](docs/deploy.md) — runbook de deploy (Oracle Cloud + Cloudflare)
 - [`docs/incidents.md`](docs/incidents.md) — runbook de incidentes
 - [`docs/db-access.md`](docs/db-access.md) — acesso remoto ao banco via SSH tunnel
+- [`docs/custos.md`](docs/custos.md) — custos atuais e planejados
 - [`docs/notificacoes-telegram.md`](docs/notificacoes-telegram.md) — plano de notificações
 - API ao vivo: `GET /docs` (Swagger gerado pelo FastAPI)
 
