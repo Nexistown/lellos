@@ -173,9 +173,9 @@ Auditoria explícita de cada vetor antes de prod.
 
 ## Fase 11 — Documentação final
 
-- [ ] README com instruções de setup local (passo a passo)
-- [ ] Runbook de deploy em `docs/deploy.md`
-- [ ] Runbook de incidentes em `docs/incidents.md` (rollback, restore de backup, MP fora)
-- [ ] Atualizar `docs/endpoints.md` com schemas Pydantic finais
-- [ ] Garantir que `/docs` (Swagger auto do FastAPI) está coerente
+- [x] README com instruções de setup local (passo a passo)
+- [x] Runbook de deploy em `docs/deploy.md`
+- [x] Runbook de incidentes em `docs/incidents.md` (rollback, restore de backup, MP fora)
+- [x] `docs/endpoints.md` substituído pela rota viva `/docs` (Swagger gerado pelo FastAPI)
+- [x] Garantir que `/docs` (Swagger auto do FastAPI) está coerente
 

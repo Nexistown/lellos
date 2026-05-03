@@ -7,46 +7,41 @@ Catálogo virtual com checkout integrado ao Mercado Pago.
 - **Backend:** FastAPI + Jinja2 + aiodatalayer (MariaDB)
 - **Frontend:** Alpine.js + HTMX (sem build, servido pelo Jinja)
 - **Pagamento:** Mercado Pago (preference + webhook)
+- **Notificações:** Telegram Bot
+- **Deploy:** Docker Compose + Caddy + GHCR
 
 ## Estrutura do projeto
 
 ```
 lellos/
-├── main.py                  # bootstrap FastAPI + mounts
+├── main.py                  # bootstrap FastAPI + middlewares + rotas
+├── migrations/              # SQL puro (yoyo-migrations)
 ├── source/
-│   ├── app/                 # controllers (Web, Admin)
+│   ├── app/                 # controllers (Web, Webhook, admin/*)
 │   ├── boot/                # helpers, config
-│   ├── core/                # view, model, controller base
-│   └── support/             # integrações externas
-├── shared/
-│   └── assets/              # assets compartilhados (logo, data.js)
+│   ├── core/                # view, controller, security, middlewares
+│   ├── models/              # ActiveRecord (DataLayer)
+│   └── support/             # serviços OOP (Checkout, MercadoPago, Telegram, ...)
+├── shared/assets/           # SVGs de categoria, logo
+├── storage/images/          # uploads de produtos
 ├── themes/
 │   ├── web/                 # site público (catálogo + checkout)
-│   │   ├── _theme.html
-│   │   ├── catalog.html
-│   │   ├── confirm-purchase.html
-│   │   ├── partials/
-│   │   └── assets/{css,js}/
 │   └── admin/               # painel administrativo
-│       ├── _theme.html
-│       ├── dash.html
-│       ├── partials/
-│       └── assets/{css,js}/
 └── docs/
     ├── README.md            # este arquivo
-    ├── database.md          # schema MariaDB
-    ├── endpoints.md         # rotas FastAPI
-    └── templates.md         # contratos dos templates Jinja
+    ├── deploy.md            # runbook de deploy (Oracle Cloud)
+    ├── incidents.md         # runbook de incidentes
+    ├── notificacoes-telegram.md
+    └── todos.md             # roadmap por fase
 ```
 
-## Próximos passos sugeridos
+## Documentação adicional
 
-1. **Migrations** — criar schema descrito em `database.md` (ferramenta sugerida: `alembic` ou SQL puro versionado em `source/migrations/`).
-2. **Repositories** — uma classe por agregado (`CustomerRepository`, `OrderRepository`, `ProductRepository`).
-3. **Endpoints públicos** — implementar `GET /` (com `menu` carregado do banco), `POST /checkout`, `GET /pedido/confirmado`.
-4. **Mercado Pago** — `MercadoPagoService` encapsulando criação de preferência e validação de webhook.
-5. **Admin** — `GET /admin` + APIs JSON; protocolar autenticação antes de expor `/admin/api/*`.
-6. **Migração do `data.js`** — quando `/api/menu` estiver pronto, substituir `MENU_DATA` estático pelo fetch.
+- **API ao vivo:** `GET /docs` (Swagger gerado pelo FastAPI). Schemas Pydantic + rotas atualizam automaticamente.
+- **Setup local:** [README do repositório](../README.md).
+- **Deploy em produção:** [`deploy.md`](deploy.md).
+- **Incidentes / runbook:** [`incidents.md`](incidents.md).
+- **Plano de notificações Telegram:** [`notificacoes-telegram.md`](notificacoes-telegram.md).
 
 ## Convenções
 
@@ -54,3 +49,6 @@ lellos/
 - `kebab-case` em arquivos HTML; `snake_case` em Python e JSON.
 - URLs de assets sempre via `url_for(...)`.
 - Layout base nomeado `_theme.html`.
+- Funções utilitárias em `source/boot/helpers.py`.
+- Controllers **não** terminam com `Controller` (ex: `Web`, `Orders`, `ProductsAdmin`).
+- Recursos seguem OOP (classes em `source/support/`).
