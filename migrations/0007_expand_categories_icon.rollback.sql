@@ -1,0 +1,1 @@
+ALTER TABLE categories MODIFY icon VARCHAR(8) NOT NULL;

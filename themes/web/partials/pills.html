@@ -2,8 +2,9 @@
   <template x-for="key in categoryKeys" :key="key">
     <button class="pill"
       :class="activeCategory === key && !searchQuery ? 'active' : ''"
-      @click="setCategory(key)"
-      x-text="menu[key].icon + ' ' + menu[key].label">
+      @click="setCategory(key)">
+      <img class="pill-icon" :src="`/shared/assets/images/${menu[key].icon}`" :alt="menu[key].label" />
+      <span x-text="menu[key].label"></span>
     </button>
   </template>
 </div>

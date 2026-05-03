@@ -17,10 +17,10 @@ from source.models.pizza_size import PizzaSize
 
 
 CATEGORIES = [
-    {"slug": "pizzas-salgadas", "label": "Pizzas Salgadas", "icon": "🍕", "sort_order": 1},
-    {"slug": "pizzas-doces", "label": "Pizzas Doces", "icon": "🍫", "sort_order": 2},
-    {"slug": "bebidas", "label": "Bebidas", "icon": "🥤", "sort_order": 3},
-    {"slug": "sobremesas", "label": "Sobremesas", "icon": "🍰", "sort_order": 4},
+    {"slug": "esfihas", "label": "Esfihas", "icon": "esfiha.svg", "sort_order": 1},
+    {"slug": "pizzas", "label": "Pizzas", "icon": "pizza.svg", "sort_order": 2},
+    {"slug": "bebidas", "label": "Bebidas", "icon": "bebidas.svg", "sort_order": 3},
+    {"slug": "bebidas", "label": "Bebidas", "icon": "bebidas.svg", "sort_order": 4},
 ]
 
 PIZZA_SIZES = [
@@ -31,7 +31,7 @@ PIZZA_SIZES = [
 ]
 
 SETTINGS = [
-    ("store_name", "Lellos Pizzaria"),
+    ("store_name", "Lellos Esfiharia e Pizzaria"),
     ("store_phone", ""),
     ("store_address", ""),
     ("delivery_fee", "0.00"),
@@ -50,12 +50,11 @@ def _no_timestamps(record: DataLayer) -> DataLayer:
 async def seed_categories() -> None:
     for entry in CATEGORIES:
         existing = await Category().find("slug = :slug", slug=entry["slug"]).fetch()
-        if existing:
-            continue
-        cat = _no_timestamps(Category())
+        target = existing if existing else _no_timestamps(Category())
         for k, v in entry.items():
-            setattr(cat, k, v)
-        await cat.save()
+            if getattr(target, k, None) != v:
+                setattr(target, k, v)
+        await target.save()
     print(f"categories: {len(CATEGORIES)} garantidas")
 
 

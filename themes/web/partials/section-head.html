@@ -1,7 +1,14 @@
 <div class="section-head">
-  <h2 x-text="searchQuery
-    ? `Resultados para &quot;${searchQuery}&quot;`
-    : currentCat.icon + ' ' + currentCat.label">
+  <h2>
+    <template x-if="searchQuery">
+      <span x-text="`Resultados para &quot;${searchQuery}&quot;`"></span>
+    </template>
+    <template x-if="!searchQuery">
+      <span class="head-title">
+        <img class="head-icon" :src="`/shared/assets/images/${currentCat.icon}`" :alt="currentCat.label" />
+        <span x-text="currentCat.label"></span>
+      </span>
+    </template>
   </h2>
   <span x-text="filteredItems.length + ' itens'"></span>
 </div>
