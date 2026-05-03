@@ -45,7 +45,7 @@ class Checkout:
         await self._ensure_store_open()
         self.priced = [await self._price_item(it) for it in self._payload.items]
         subtotal = self._money(sum((p.subtotal for p in self.priced), Decimal("0")))
-        delivery_fee = await self._read_delivery_fee()
+        delivery_fee = await self._calc_delivery_fee(subtotal)
         total = self._money(subtotal + delivery_fee)
 
         customer_id = await self._upsert_customer(
@@ -80,12 +80,22 @@ class Checkout:
             )
 
     @staticmethod
-    async def _read_delivery_fee() -> Decimal:
+    async def _calc_delivery_fee(subtotal: Decimal) -> Decimal:
         raw = await Setting().find_setting("delivery_fee", "0")
         try:
-            return Checkout._money(raw or "0")
+            fee = Checkout._money(raw or "0")
         except Exception:
+            fee = Checkout._money("0")
+
+        free_min_raw = await Setting().find_setting("free_delivery_min", "0")
+        try:
+            free_min = Checkout._money(free_min_raw or "0")
+        except Exception:
+            free_min = Checkout._money("0")
+
+        if free_min > 0 and subtotal >= free_min:
             return Checkout._money("0")
+        return fee
 
     @staticmethod
     async def _load_size(size_key: str) -> dict:

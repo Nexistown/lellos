@@ -22,6 +22,20 @@
           <span style="font-family:var(--font-h);font-weight:700;font-size:14px;" x-text="fmt(item.price * item.qty)"></span>
         </div>
       </template>
+      <div class="cart-breakdown">
+        <div class="cart-breakdown-row">
+          <span>Subtotal</span>
+          <span x-text="fmt(cartSubtotal)"></span>
+        </div>
+        <div class="cart-breakdown-row" x-show="deliveryFee > 0">
+          <span>Taxa de entrega</span>
+          <span x-text="fmt(deliveryFee)"></span>
+        </div>
+        <div class="cart-breakdown-row" x-show="deliveryFee <= 0">
+          <span>Taxa de entrega</span>
+          <span style="color:#2a7d2a;font-weight:700;">Grátis</span>
+        </div>
+      </div>
       <div class="cart-total-row">
         <span style="font-family:var(--font-h);font-weight:700;font-size:15px;color:#333;">Total</span>
         <span style="font-family:var(--font-h);font-weight:800;font-size:18px;color:var(--red);" x-text="fmt(cartTotal)"></span>

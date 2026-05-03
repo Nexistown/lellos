@@ -56,6 +56,20 @@
     </div>
 
     <div class="sheet-footer" x-show="cart.length > 0">
+      <div class="cart-breakdown">
+        <div class="cart-breakdown-row">
+          <span>Subtotal</span>
+          <span x-text="fmt(cartSubtotal)"></span>
+        </div>
+        <div class="cart-breakdown-row" x-show="deliveryFee > 0">
+          <span>Taxa de entrega</span>
+          <span x-text="fmt(deliveryFee)"></span>
+        </div>
+        <div class="cart-breakdown-row" x-show="deliveryFee <= 0">
+          <span>Taxa de entrega</span>
+          <span style="color:#2a7d2a;font-weight:700;">Grátis</span>
+        </div>
+      </div>
       <div class="cart-total-row">
         <span style="font-size:15px;color:#555;">Total do pedido</span>
         <span style="font-family:var(--font-h);font-weight:800;font-size:18px;color:var(--red);" x-text="fmt(cartTotal)"></span>

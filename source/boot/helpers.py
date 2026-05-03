@@ -54,16 +54,19 @@ def get_flashed_messages(request):
     return request.session.pop("flash", [])
 
 
-def transform_to_float(value) -> float | None:
+def transform_to_float(value) -> float:
     from decimal import Decimal
 
-    if value is None:
+    if value is None or value == "":
         return 0.0
 
     if isinstance(value, Decimal):
         return float(value)
 
-    return float(value)
+    try:
+        return float(value)
+    except (ValueError, TypeError):
+        return 0.0
 
 
 def serialize_product(row: dict, with_base_price: bool) -> dict:

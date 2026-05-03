@@ -20,6 +20,14 @@ function _readStoreStatus() {
   } catch { return { open: true, message: null }; }
 }
 
+function _readStoreConfig() {
+  const tag = document.getElementById('store-config');
+  if (!tag) return { delivery_fee: 0, free_delivery_min: 0 };
+  try {
+    return JSON.parse(tag.textContent);
+  } catch { return { delivery_fee: 0, free_delivery_min: 0 }; }
+}
+
 const STORAGE_KEYS = { cart: 'lellos:cart', customer: 'lellos:customer' };
 function _readStorage(key, fallback) {
   try {
@@ -39,6 +47,7 @@ function app() {
   const MENU_DATA = data.categories || {};
   const IMAGE_PALETTES = data.image_palettes || {};
   const STORE_STATUS = _readStoreStatus();
+  const STORE_CONFIG = _readStoreConfig();
   const firstKey = Object.keys(MENU_DATA)[0] || '';
   const persistedCart = _readStorage(STORAGE_KEYS.cart, []);
   const persistedCustomer = _readStorage(STORAGE_KEYS.customer, { name: '', phone: '' });
@@ -56,6 +65,8 @@ function app() {
     showCheckout:   false,
     storeOpen:      !!STORE_STATUS.open,
     storeMessage:   STORE_STATUS.message || '',
+    deliveryFeeRaw: Number(STORE_CONFIG.delivery_fee || 0),
+    freeDeliveryMin: Number(STORE_CONFIG.free_delivery_min || 0),
 
     // modal state
     selectedSize: null,
@@ -111,7 +122,13 @@ function app() {
       );
     },
     get cartCount() { return this.cart.reduce((s, i) => s + i.qty, 0); },
-    get cartTotal() { return this.cart.reduce((s, i) => s + i.price * i.qty, 0); },
+    get cartSubtotal() { return this.cart.reduce((s, i) => s + i.price * i.qty, 0); },
+    get deliveryFee() {
+      if (this.cartSubtotal <= 0) return 0;
+      if (this.freeDeliveryMin > 0 && this.cartSubtotal >= this.freeDeliveryMin) return 0;
+      return this.deliveryFeeRaw;
+    },
+    get cartTotal() { return this.cartSubtotal + this.deliveryFee; },
 
     selectedCatObj() { return this.menu[this.selectedCat] || null; },
     selectedHasSizes() {

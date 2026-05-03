@@ -5,7 +5,7 @@ from fastapi import HTTPException, Request
 
 from source.app.schemas.checkout import CheckoutPayload
 from source.boot.config import IMAGE_PALETTES
-from source.boot.helpers import transform_to_float, has_sizes, serialize_product
+from source.boot.helpers import has_sizes, serialize_product, transform_to_float
 from source.core.controller import Controller
 from source.models.category import Category
 from source.models.customer import Customer
@@ -67,18 +67,39 @@ class Web(Controller):
 
         menu = {"categories": menu, "image_palettes": IMAGE_PALETTES}
 
-        banner_text = await Setting().find_setting("banner_text")
         store_status = await StoreStatus.current()
+
+        delivery_fee = transform_to_float(await Setting().find_setting("delivery_fee", "0"))
+        free_delivery_min = transform_to_float(
+            await Setting().find_setting("free_delivery_min", "0")
+        )
+
+        if delivery_fee <= 0:
+            delivery_banner = "Entrega grátis"
+        else:
+            fee_str = f"R$ {delivery_fee:.2f}".replace(".", ",")
+            if free_delivery_min > 0:
+                min_str = f"R$ {free_delivery_min:.2f}".replace(".", ",")
+                delivery_banner = f"Taxa: {fee_str} · Grátis acima de {min_str}"
+            else:
+                delivery_banner = f"Taxa de entrega: {fee_str}"
 
         return self._view.render(
             request,
             "web/catalog.html",
             {
                 "menu_json": json.dumps(menu, ensure_ascii=False),
-                "banner_text": banner_text,
                 "store_open": store_status.open,
                 "store_message": store_status.message,
                 "store_status_json": json.dumps(store_status.to_dict(), ensure_ascii=False),
+                "delivery_banner": delivery_banner,
+                "store_config_json": json.dumps(
+                    {
+                        "delivery_fee": delivery_fee,
+                        "free_delivery_min": free_delivery_min,
+                    },
+                    ensure_ascii=False,
+                ),
             },
         )
 
