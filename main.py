@@ -1,4 +1,7 @@
+import os
+
 from fastapi import FastAPI, Depends, APIRouter
+from starlette.middleware.httpsredirect import HTTPSRedirectMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.staticfiles import StaticFiles
 
@@ -16,9 +19,13 @@ from source.app.web import Web
 from source.app.webhook import Webhook
 from source.boot.config import CONF_SESSION_SECRET_KEY
 from source.core.middlewares import auth_middleware
+from source.core.security import SecurityHeadersMiddleware, verify_csrf
 
 app = FastAPI()
 
+app.add_middleware(SecurityHeadersMiddleware)
+if os.getenv("APP_ENV") == "production":
+    app.add_middleware(HTTPSRedirectMiddleware)
 app.add_middleware(SessionMiddleware, secret_key=CONF_SESSION_SECRET_KEY)
 
 app.mount("/shared/assets", StaticFiles(directory="shared/assets"), name="shared.assets")
@@ -53,9 +60,14 @@ admin_categories = Categories()
 
 app.add_api_route("/admin/login", login.show, methods=["GET"])
 app.add_api_route("/admin/login", login.login, methods=["POST"])
-app.add_api_route("/admin/logout", login.logout, methods=["POST"])
+app.add_api_route(
+    "/admin/logout",
+    login.logout,
+    methods=["POST"],
+    dependencies=[Depends(verify_csrf)],
+)
 
-admin_router = APIRouter(dependencies=[Depends(auth_middleware)])
+admin_router = APIRouter(dependencies=[Depends(auth_middleware), Depends(verify_csrf)])
 
 admin_router.add_api_route("/", dashboard.index, methods=["GET"])
 admin_router.add_api_route("/api/summary", summary.index, methods=["GET"])

@@ -20,6 +20,7 @@
     {% endif %}
 
     <form class="login-form" method="POST" action="/admin/login">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}"/>
       <label class="field">
         <span>E-mail</span>
         <input type="email" name="email" autocomplete="email" required autofocus/>

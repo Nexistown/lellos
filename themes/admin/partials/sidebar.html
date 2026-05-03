@@ -34,7 +34,7 @@
       <button
         style="color: #ffffff; cursor: pointer"
         @click="
-          fetch('logout', { method: 'POST' })
+          fetch('logout', { method: 'POST', headers: { 'X-CSRF-Token': document.querySelector('meta[name=csrf-token]')?.content || '' } })
             .then(r => window.location = r.url)
         "
       ><i class="ph ph-sign-out"></i></button>
