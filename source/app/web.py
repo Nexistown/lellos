@@ -16,6 +16,7 @@ from source.models.setting import Setting
 from source.support.checkout import Checkout
 from source.support.mercadopago import MercadoPago, MercadoPagoError
 from source.support.store_status import StoreStatus
+from source.support.telegram import Telegram, TelegramError, order_created_message
 
 LOG = logging.getLogger(__name__)
 
@@ -122,10 +123,40 @@ class Web(Controller):
         }
         return self._view.render(request, "web/confirm-purchase.html", ctx)
 
+    @staticmethod
+    async def _notify_admin_new_order(payload, result, priced) -> None:
+        try:
+            items = []
+            for p in priced:
+                name = p.product["name"]
+                if p.half_product:
+                    name = f"{name} / {p.half_product['name']}"
+                if p.size:
+                    name = f"{name} ({p.size['label']})"
+                items.append({"name": name, "qty": p.qty, "subtotal": p.subtotal})
+
+            text = order_created_message(
+                order_id=result.order_id,
+                customer_name=payload.customer.name,
+                customer_phone=payload.customer.phone,
+                items=items,
+                subtotal=result.subtotal,
+                delivery_fee=result.delivery_fee,
+                total=result.total,
+            )
+            tg = await Telegram.create()
+            await tg.send_message(text)
+        except TelegramError as e:
+            LOG.warning("telegram nao enviado (config): %s", e)
+        except Exception as e:
+            LOG.exception("telegram falhou inesperadamente: %s", e)
+
     async def checkout(self, request: Request, payload: CheckoutPayload):
         checkout = await Checkout(payload).process()
         result = checkout.result
         priced = checkout.priced
+
+        await self._notify_admin_new_order(payload, result, priced)
 
         success_url = f"{str(request.base_url).rstrip('/')}/pedido/confirmado?order_id={result.order_id}"
         mp_data = {"preference_id": "", "init_point": ""}

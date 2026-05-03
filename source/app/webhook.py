@@ -9,6 +9,12 @@ from source.core.controller import Controller
 from source.models.order import Order
 from source.models.payment import Payment
 from source.support.mercadopago import MercadoPago, MercadoPagoError
+from source.support.telegram import (
+    Telegram,
+    TelegramError,
+    payment_approved_message,
+    payment_failed_message,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -58,8 +64,34 @@ class Webhook(Controller):
         if local_order_status and order.status != local_order_status:
             order.status = local_order_status
             await order.save()
+            await self._notify_admin_payment(
+                order_id=order_id,
+                amount=amount,
+                payment_status=local_payment_status,
+            )
 
         return {"ok": True, "order_id": order_id, "payment_status": local_payment_status}
+
+    @staticmethod
+    async def _notify_admin_payment(
+        *, order_id: int, amount: Decimal, payment_status: str
+    ) -> None:
+        if payment_status == "approved":
+            text = payment_approved_message(order_id=order_id, amount=amount)
+        elif payment_status in ("rejected", "cancelled", "refunded"):
+            text = payment_failed_message(
+                order_id=order_id, amount=amount, status=payment_status
+            )
+        else:
+            return
+
+        try:
+            tg = await Telegram.create()
+            await tg.send_message(text)
+        except TelegramError as e:
+            logger.warning("telegram webhook nao enviado (config): %s", e)
+        except Exception as e:
+            logger.exception("telegram webhook falhou: %s", e)
 
     @staticmethod
     async def _read_json(request: Request) -> dict:
