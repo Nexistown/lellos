@@ -19,7 +19,7 @@ from source.models.pizza_size import PizzaSize
 CATEGORIES = [
     {"slug": "esfihas", "label": "Esfihas", "icon": "esfiha.svg", "sort_order": 1},
     {"slug": "pizzas", "label": "Pizzas", "icon": "pizza.svg", "sort_order": 2},
-    {"slug": "bebidas", "label": "Bebidas", "icon": "bebidas.svg", "sort_order": 3},
+    {"slug": "combos", "label": "Combos", "icon": "combo.svg", "sort_order": 3},
     {"slug": "bebidas", "label": "Bebidas", "icon": "bebidas.svg", "sort_order": 4},
 ]
 

@@ -31,4 +31,4 @@ dev = [
   seed = "python -m scripts.seed"
 
 [tool.poe.tasks.dev]
-  sequence = ["db-up", "migrate", "dev-server"]
+  sequence = ["db-up", "migrate", "seed", "dev-server"]
