@@ -9,12 +9,7 @@ from source.core.controller import Controller
 from source.models.order import Order
 from source.models.payment import Payment
 from source.support.mercadopago import MercadoPago, MercadoPagoError
-from source.support.telegram import (
-    Telegram,
-    TelegramError,
-    payment_approved_message,
-    payment_failed_message,
-)
+from source.support.telegram import Telegram, TelegramError
 
 logger = logging.getLogger(__name__)
 
@@ -77,9 +72,9 @@ class Webhook(Controller):
         *, order_id: int, amount: Decimal, payment_status: str
     ) -> None:
         if payment_status == "approved":
-            text = payment_approved_message(order_id=order_id, amount=amount)
+            text = Telegram.payment_approved(order_id=order_id, amount=amount)
         elif payment_status in ("rejected", "cancelled", "refunded"):
-            text = payment_failed_message(
+            text = Telegram.payment_failed(
                 order_id=order_id, amount=amount, status=payment_status
             )
         else:

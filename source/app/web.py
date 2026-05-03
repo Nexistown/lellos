@@ -5,7 +5,13 @@ from fastapi import HTTPException, Request
 
 from source.app.schemas.checkout import CheckoutPayload
 from source.boot.config import IMAGE_PALETTES
-from source.boot.helpers import has_sizes, serialize_product, transform_to_float
+from source.boot.helpers import (
+    has_sizes,
+    mask_phone,
+    serialize_product,
+    serialize_size,
+    transform_to_float,
+)
 from source.core.controller import Controller
 from source.models.category import Category
 from source.models.customer import Customer
@@ -16,26 +22,9 @@ from source.models.setting import Setting
 from source.support.checkout import Checkout
 from source.support.mercadopago import MercadoPago, MercadoPagoError
 from source.support.store_status import StoreStatus
-from source.support.telegram import Telegram, TelegramError, order_created_message
+from source.support.telegram import Telegram, TelegramError
 
 LOG = logging.getLogger(__name__)
-
-
-def _mask_phone(digits: str) -> str:
-    digits = "".join(c for c in (digits or "") if c.isdigit())
-    if len(digits) < 8:
-        return digits
-    visible = digits[: len(digits) - 4]
-    ddd, prefix = visible[:2], visible[2:]
-    return f"({ddd}) {prefix}****"
-
-
-def _serialize_size(row) -> dict:
-    return {
-        "key": row.size_key.lower(),
-        "label": row.label,
-        "multiplier": transform_to_float(row.multiplier),
-    }
 
 
 class Web(Controller):
@@ -48,7 +37,7 @@ class Web(Controller):
         for product in products:
             products_by_category.setdefault(product.category_id, []).append(product)
 
-        serialized_sizes = [_serialize_size(size) for size in sizes]
+        serialized_sizes = [serialize_size(size) for size in sizes]
 
         menu: dict[str, dict] = {}
         for category in categories:
@@ -118,7 +107,7 @@ class Web(Controller):
             },
             "customer": {
                 "name": customer.name if customer else "",
-                "phone_masked": _mask_phone(customer.phone if customer else ""),
+                "phone_masked": mask_phone(customer.phone if customer else ""),
             },
         }
         return self._view.render(request, "web/confirm-purchase.html", ctx)
@@ -135,7 +124,7 @@ class Web(Controller):
                     name = f"{name} ({p.size['label']})"
                 items.append({"name": name, "qty": p.qty, "subtotal": p.subtotal})
 
-            text = order_created_message(
+            text = Telegram.order_created(
                 order_id=result.order_id,
                 customer_name=payload.customer.name,
                 customer_phone=payload.customer.phone,

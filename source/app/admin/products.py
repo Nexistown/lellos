@@ -10,22 +10,22 @@ MAX_IMAGE_BYTES = 5 * 1024 * 1024
 ALLOWED_MIME = {"image/jpeg", "image/png", "image/gif"}
 
 
-def _serialize(product: Product) -> dict:
-    return {
-        "id": product.id,
-        "category_id": product.category_id,
-        "name": product.name,
-        "description": product.description,
-        "image_key": product.image_key,
-        "image_url": product.image_url,
-        "unit_price": float(product.unit_price) if product.unit_price is not None else None,
-        "base_price": float(product.base_price) if product.base_price is not None else None,
-        "popular": bool(product.popular),
-        "active": bool(product.active),
-    }
-
-
 class ProductsAdmin(Controller):
+    @staticmethod
+    def _serialize(product: Product) -> dict:
+        return {
+            "id": product.id,
+            "category_id": product.category_id,
+            "name": product.name,
+            "description": product.description,
+            "image_key": product.image_key,
+            "image_url": product.image_url,
+            "unit_price": float(product.unit_price) if product.unit_price is not None else None,
+            "base_price": float(product.base_price) if product.base_price is not None else None,
+            "popular": bool(product.popular),
+            "active": bool(product.active),
+        }
+
     async def index(
             self,
             request: Request,
@@ -65,7 +65,7 @@ class ProductsAdmin(Controller):
         for product in products:
             cat = category_index.get(product.category_id, {})
             results.append({
-                **_serialize(product),
+                **self._serialize(product),
                 "category_slug": cat.get("slug"),
                 "category_label": cat.get("label"),
             })
@@ -86,7 +86,7 @@ class ProductsAdmin(Controller):
         product.popular = 1 if payload.popular else 0
         product.active = 1 if payload.active else 0
         saved = await product.save()
-        return _serialize(await Product().find_by_id(saved.id))
+        return self._serialize(await Product().find_by_id(saved.id))
 
     async def update(self, request: Request, id: int, payload: AdminProductPatch):
         product = await Product().find_by_id(id)
@@ -119,7 +119,7 @@ class ProductsAdmin(Controller):
             raise HTTPException(status_code=400, detail="produto exige exatamente um entre unit_price e base_price")
 
         await product.save()
-        return _serialize(product)
+        return self._serialize(product)
 
     async def destroy(self, request: Request, id: int):
         product = await Product().find_by_id(id)

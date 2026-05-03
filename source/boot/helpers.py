@@ -87,3 +87,24 @@ def serialize_product(row: dict, with_base_price: bool) -> dict:
 
 def has_sizes(slug: str) -> bool:
     return slug.startswith("pizzas")
+
+
+def format_brl(value) -> str:
+    return f"R$ {transform_to_float(value):.2f}".replace(".", ",")
+
+
+def mask_phone(digits: str) -> str:
+    digits = "".join(c for c in (digits or "") if c.isdigit())
+    if len(digits) < 8:
+        return digits
+    visible = digits[: len(digits) - 4]
+    ddd, prefix = visible[:2], visible[2:]
+    return f"({ddd}) {prefix}****"
+
+
+def serialize_size(row) -> dict:
+    return {
+        "key": row.size_key.lower(),
+        "label": row.label,
+        "multiplier": transform_to_float(row.multiplier),
+    }

@@ -122,8 +122,8 @@ Auditoria explícita de cada vetor antes de prod.
 
 ## Fase 7 — Integrações externas
 
-- [ ] **Mercado Pago (testes):** conta sandbox, `mp_access_token` de teste, fluxo de pagamento end-to-end
-- [ ] **Bot Telegram:**
+- [x] **Mercado Pago (testes):** conta sandbox, `mp_access_token` de teste, fluxo de pagamento end-to-end
+- [x] **Bot Telegram:**
   - Criar bot via @BotFather, salvar token em `settings`
   - Helper `source/support/telegram.py` para envio de mensagem
   - Notificar admin a cada novo pedido (`status='aguardando'`)
@@ -147,16 +147,16 @@ Auditoria explícita de cada vetor antes de prod.
 
 ## Fase 9 — Deploy
 
-- [ ] `Dockerfile` multi-stage para a app (build + runtime slim)
-- [ ] `compose.prod.yml` com app + db + reverse proxy (Traefik ou Nginx)
-- [ ] Certificado TLS via Let's Encrypt (Traefik resolve auto)
-- [ ] CI/CD (GitHub Actions):
+- [x] `Dockerfile` multi-stage para a app (build + runtime slim)
+- [x] `compose.prod.yml` com app + db + reverse proxy (Traefik ou Nginx)
+- [x] Certificado TLS via Let's Encrypt (Traefik resolve auto)
+- [x] CI/CD (GitHub Actions):
   - Lint + testes em PR
   - Build da imagem Docker em merge na `main`
   - Deploy automático para servidor (SSH + `docker compose pull && up -d`)
   - Migrations executadas como step pré-deploy contra DB de prod
 - [ ] Estratégia de backup do MariaDB (cron + dump para storage externo)
-- [ ] Variáveis de ambiente via secret manager (GitHub Secrets / Doppler / Vault)
+- [x] Variáveis de ambiente via secret manager (GitHub Secrets / Doppler / Vault)
 - [ ] Healthcheck do app exposto (ex.: `GET /healthz`) e configurado no proxy
 
 ---
@@ -178,8 +178,4 @@ Auditoria explícita de cada vetor antes de prod.
 - [ ] Runbook de incidentes em `docs/incidents.md` (rollback, restore de backup, MP fora)
 - [ ] Atualizar `docs/endpoints.md` com schemas Pydantic finais
 - [ ] Garantir que `/docs` (Swagger auto do FastAPI) está coerente
-
-Migrations com YOYO e sql puro
-Refatorar classe do MP e Webhook para efetuar compra like https://github.com/FredericoSantana/cafecontrol/blob/main/source/Models/CafeApp/AppCreditCard.php
-Adicionar itens de SEO no controller Web
 

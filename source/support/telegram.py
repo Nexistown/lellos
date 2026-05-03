@@ -7,6 +7,7 @@ from typing import Any
 
 import httpx
 
+from source.boot.helpers import format_brl
 from source.models.setting import Setting
 
 LOG = logging.getLogger(__name__)
@@ -57,45 +58,47 @@ class Telegram:
             raise TelegramError(f"telegram send failed: {resp.status_code}")
         self._callback = resp.json()
 
+    @staticmethod
+    def order_created(
+        *,
+        order_id: int,
+        customer_name: str,
+        customer_phone: str,
+        items: list[dict],
+        subtotal: Decimal,
+        delivery_fee: Decimal,
+        total: Decimal,
+    ) -> str:
+        lines = [
+            f"🆕 <b>Novo pedido #{order_id}</b>",
+            f"👤 {customer_name} — {customer_phone}",
+            "",
+            "<b>Itens:</b>",
+        ]
+        for it in items:
+            lines.append(f"  • {it['name']} x{it['qty']} — {format_brl(it['subtotal'])}")
+        lines += [
+            "",
+            f"Subtotal: {format_brl(subtotal)}",
+            f"Taxa entrega: {format_brl(delivery_fee)}",
+            f"<b>Total: {format_brl(total)}</b>",
+            "",
+            "⚠️ <i>Pagamento pendente — aguardando confirmação MP</i>",
+        ]
+        return "\n".join(lines)
 
-def _money(value) -> str:
-    return f"R$ {float(value):.2f}".replace(".", ",")
+    @staticmethod
+    def payment_approved(*, order_id: int, amount: Decimal) -> str:
+        return (
+            f"✅ <b>Pagamento confirmado</b>\n"
+            f"Pedido #{order_id}\n"
+            f"Valor: {format_brl(amount)}"
+        )
 
-
-def order_created_message(
-    *,
-    order_id: int,
-    customer_name: str,
-    customer_phone: str,
-    items: list[dict],
-    subtotal: Decimal,
-    delivery_fee: Decimal,
-    total: Decimal,
-) -> str:
-    lines = [f"🆕 <b>Novo pedido #{order_id}</b>", f"👤 {customer_name} — {customer_phone}", ""]
-    lines.append("<b>Itens:</b>")
-    for it in items:
-        lines.append(f"  • {it['name']} x{it['qty']} — {_money(it['subtotal'])}")
-    lines.append("")
-    lines.append(f"Subtotal: {_money(subtotal)}")
-    lines.append(f"Taxa entrega: {_money(delivery_fee)}")
-    lines.append(f"<b>Total: {_money(total)}</b>")
-    lines.append("")
-    lines.append("⚠️ <i>Pagamento pendente — aguardando confirmação MP</i>")
-    return "\n".join(lines)
-
-
-def payment_approved_message(*, order_id: int, amount: Decimal) -> str:
-    return (
-        f"✅ <b>Pagamento confirmado</b>\n"
-        f"Pedido #{order_id}\n"
-        f"Valor: {_money(amount)}"
-    )
-
-
-def payment_failed_message(*, order_id: int, amount: Decimal, status: str) -> str:
-    return (
-        f"❌ <b>Pagamento {status}</b>\n"
-        f"Pedido #{order_id}\n"
-        f"Valor: {_money(amount)}"
-    )
+    @staticmethod
+    def payment_failed(*, order_id: int, amount: Decimal, status: str) -> str:
+        return (
+            f"❌ <b>Pagamento {status}</b>\n"
+            f"Pedido #{order_id}\n"
+            f"Valor: {format_brl(amount)}"
+        )
