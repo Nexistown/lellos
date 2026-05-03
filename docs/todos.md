@@ -197,3 +197,25 @@ Hoje `pizza_sizes` é populado apenas via `scripts/seed.py` e não tem UI. Regra
 - [ ] Backend: `Checkout._price_item` consulta `allow_half` do tamanho; rejeitar `half_product_id` quando `allow_half=0`
 - [ ] Frontend público: `serialize_size` inclui `allow_half`; modal de produto esconde toggle "metade/metade" quando size selecionado não permite
 
+### Notificação WhatsApp para o cliente
+
+Diferente do bot Telegram (notificação interna do admin, configurada pelo dev no `.env`/settings), WhatsApp é notificação **para o cliente** com mensagens **gerenciadas pelo admin no painel**. Cada mudança de `status` do pedido pode disparar template configurável.
+
+- [ ] Escolher provider: **WhatsApp Cloud API** (oficial Meta, exige verificação de business + número dedicado), **Z-API** ou **Evolution API** (third-party, mais permissivos, custo mensal). Documentar trade-offs.
+- [ ] Criar tabela `notification_templates` (`id`, `channel='whatsapp'`, `trigger_status`, `enabled`, `body`, `created_at`, `updated_at`) ou guardar em `settings` com prefixo (`wa_template_pago`, `wa_template_preparo`, etc.) — favorece tabela dedicada por escalar pra outros canais.
+- [ ] Settings: credenciais do provider (`wa_provider`, `wa_access_token`, `wa_phone_number_id` ou `wa_zapi_instance` — depende da escolha) — em `PUBLIC_KEYS` ou `SECRET_KEYS` conforme sensibilidade.
+- [ ] Classe `WhatsApp` em `source/support/whatsapp.py` (mesmo padrão fluente de `MercadoPago`/`Telegram`): `create()` factory carrega creds, `send_message(phone, body)`, `_handle_response`, `WhatsAppError`.
+- [ ] Suporte a placeholders no template: `{customer_name}`, `{order_id}`, `{total}`, `{init_point}`, `{status}`. Helper `render_template(body, ctx)` substitui via `str.format_map`.
+- [ ] Triggers de envio:
+  - `Checkout.process()` — após criar order: dispara template de `aguardando` (link MP, valor, instruções)
+  - `Webhook.mercadopago` — em transições (`pago`, `cancelado`)
+  - `Orders.update` (admin) — em mudanças manuais (`preparo`, `entrega`, `entregue`)
+- [ ] Backend `_notify_customer(order, status)` resolve template enabled → renderiza → envia. Falha não quebra fluxo (try/except + log).
+- [ ] Validar telefone (E.164: `+55` + DDD + número) antes de enviar; abortar com warning se inválido.
+- [ ] Endpoints admin `/admin/api/notification-templates` (`GET` listagem por canal, `PATCH` editar body/enabled) — controller `NotificationTemplates`.
+- [ ] Schemas Pydantic em `source/app/schemas/admin.py` (`NotificationTemplatePatch`).
+- [ ] Page `partials/page-notificacoes.html` no admin com lista de status + textarea editável + toggle enabled + preview com dados fake. Item no `sidebar.html`.
+- [ ] Alpine state pra CRUD de templates.
+- [ ] Idempotência: opcional registrar tabela `notification_log` (`order_id`, `channel`, `status`, `sent_at`, `provider_message_id`) pra auditoria + evitar reenvio duplicado em retries.
+- [ ] Documentar em `docs/notificacoes-whatsapp.md` (similar ao `notificacoes-telegram.md`): setup do provider escolhido, custos, limitações, lista de placeholders.
+
