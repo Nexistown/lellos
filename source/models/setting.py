@@ -3,7 +3,7 @@ from datalayer import DataLayer
 
 class Setting(DataLayer):
     def __init__(self) -> None:
-        super().__init__("settings", ["key_name"])
+        super().__init__("settings", [], "key_name", False)
 
     async def find_settings(self, keys: list[str] | None = None):
         query = self.find().columns("key_name, value")

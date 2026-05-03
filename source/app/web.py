@@ -12,6 +12,7 @@ from source.models.customer import Customer
 from source.models.order import Order
 from source.models.pizza_size import PizzaSize
 from source.models.product import Product
+from source.models.setting import Setting
 from source.support.checkout import process_checkout
 from source.support.mercadopago import MercadoPagoError, create_preference
 
@@ -65,10 +66,15 @@ class Web(Controller):
 
         menu = {"categories": menu, "image_palettes": IMAGE_PALETTES}
 
+        banner_text = await Setting().find_setting("banner_text")
+
         return self._view.render(
             request,
             "web/catalog.html",
-            {"menu_json": json.dumps(menu, ensure_ascii=False)},
+            {
+                "menu_json": json.dumps(menu, ensure_ascii=False),
+                "banner_text": banner_text,
+            },
         )
 
     async def confirm(self, request: Request, order_id: int):
