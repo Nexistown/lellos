@@ -20,11 +20,11 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 
     CSP = (
         "default-src 'self'; "
-        "script-src 'self' https://unpkg.com 'unsafe-inline'; "
+        "script-src 'self' https://unpkg.com https://static.cloudflareinsights.com 'unsafe-inline'; "
         "style-src 'self' https://fonts.googleapis.com https://unpkg.com 'unsafe-inline'; "
         "font-src 'self' https://fonts.gstatic.com https://unpkg.com; "
         "img-src 'self' data: https:; "
-        "connect-src 'self' https://api.mercadopago.com; "
+        "connect-src 'self' https://api.mercadopago.com https://cloudflareinsights.com; "
         "frame-ancestors 'none';"
     )
 
