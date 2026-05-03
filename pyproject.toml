@@ -23,7 +23,8 @@ dev = [
 ]
 
 [tool.poe.tasks]
-  dev-server = "uvicorn main:app --reload"
+  dev-server = "uvicorn main:app --reload --proxy-headers --forwarded-allow-ips=*"
+  tunnel = "cloudflared tunnel run lellos-dev"
   db-up = "docker compose up -d --wait"
   db-down = "docker compose down"
   migrate = "python -m scripts.migrate"

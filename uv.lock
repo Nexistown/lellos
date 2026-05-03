@@ -9,16 +9,16 @@ resolution-markers = [
 
 [[package]]
 name = "aiodatalayer"
-version = "2.3.0"
+version = "2.3.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "asyncmy" },
     { name = "asyncpg" },
     { name = "python-dotenv" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a8/3f/3cd236a5e2ee04abb196f8c50f42ab5192aea0f4425001a47b784a149d86/aiodatalayer-2.3.0.tar.gz", hash = "sha256:51f655b5a8d1bbf0e28672a53b6768e159f1cb11bb76ca9ab5262f977d29c245", size = 16407, upload-time = "2026-05-02T19:03:59.736Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/64/4f/9835ae3c32fdd61d91357aedd21c8bb87da39981f15ae4a84b7bb94d8954/aiodatalayer-2.3.1.tar.gz", hash = "sha256:798fb0bfb71a66599808280c864f47cef6912c6b961b1a57c94dcadd2ae24dad", size = 16858, upload-time = "2026-05-03T15:13:32.715Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/1a/78/a735b5ddab82c3fd869357fa35b05fb7a67f66b81fdb4a4a14bfd2fac1b5/aiodatalayer-2.3.0-py3-none-any.whl", hash = "sha256:f1cc29a8e78bf26cc244f0dff8ca8b219bcb87beff2b2309ea0452375498acf7", size = 15992, upload-time = "2026-05-02T19:03:57.747Z" },
+    { url = "https://files.pythonhosted.org/packages/a4/e8/f1fffd4a0433c14c1c836b293b201559f84751efb766e9fdf0a0b173d4d3/aiodatalayer-2.3.1-py3-none-any.whl", hash = "sha256:b2d6573e9e5f383aaf0e800318fcb5cdb50bb868a02ce332aee0fa6967374d2f", size = 16185, upload-time = "2026-05-03T15:13:31.381Z" },
 ]
 
 [[package]]
@@ -540,7 +540,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "aiodatalayer", specifier = ">=2.3.0" },
+    { name = "aiodatalayer", specifier = ">=2.3.1" },
     { name = "bcrypt", specifier = ">=4.0.0" },
     { name = "coffeecode-optimizer", specifier = ">=1.0.0" },
     { name = "coffeecode-uploader", specifier = ">=2.0.0" },
