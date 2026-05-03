@@ -107,16 +107,16 @@ Bloqueia todos os endpoints `/admin/*` antes de implementá-los.
 
 Auditoria explícita de cada vetor antes de prod.
 
-- [ ] CSRF tokens em todos POST/PATCH/PUT/DELETE do admin (gerar por sessão, validar no middleware)
+- [x] CSRF tokens em todos POST/PATCH/PUT/DELETE do admin (gerar por sessão, validar no middleware)
 - [ ] Rate limiting no `POST /admin/login` (ex.: `slowapi` — 5/min por IP)
-- [ ] Auditar uso do `aiodatalayer` para garantir queries parametrizadas (sem string interpolation)
-- [ ] Auditar `autoescape` do Jinja em todos os templates; flag explícita em campos `| safe`
-- [ ] Headers de segurança via middleware: `Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`
+- [x] Auditar uso do `aiodatalayer` para garantir queries parametrizadas (sem string interpolation)
+- [x] Auditar `autoescape` do Jinja em todos os templates; flag explícita em campos `| safe`
+- [x] Headers de segurança via middleware: `Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`
 - [ ] Validar e sanitizar uploads (mime real via `python-magic`, não só extensão)
-- [ ] Política de senha mínima ao criar `admin_user` (8+ chars, mix)
-- [ ] Logs de tentativas de login (sucesso/falha) para detecção
-- [ ] HTTPS forçado em prod (redirect 301 + HSTS)
-- [ ] Revisão de variáveis de ambiente sensíveis (não logar tokens MP)
+- [x] Política de senha mínima ao criar `admin_user` (8+ chars, mix)
+- [x] Logs de tentativas de login (sucesso/falha) para detecção
+- [x] HTTPS forçado em prod (redirect 301 + HSTS)
+- [x] Revisão de variáveis de ambiente sensíveis (não logar tokens MP)
 
 ---
 
