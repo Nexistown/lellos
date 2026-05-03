@@ -3,6 +3,8 @@ services:
     image: mariadb:11
     container_name: lellos-db
     restart: unless-stopped
+    ports:
+      - "127.0.0.1:3306:3306"
     environment:
       MARIADB_DATABASE: ${DATA_LAYER_DATABASE}
       MARIADB_USER: ${DATA_LAYER_USER}
