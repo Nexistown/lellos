@@ -13,8 +13,8 @@ from source.models.order import Order
 from source.models.pizza_size import PizzaSize
 from source.models.product import Product
 from source.models.setting import Setting
-from source.support.checkout import process_checkout
-from source.support.mercadopago import MercadoPagoError, create_preference
+from source.support.checkout import Checkout
+from source.support.mercadopago import MercadoPago, MercadoPagoError
 from source.support.store_status import StoreStatus
 
 LOG = logging.getLogger(__name__)
@@ -102,11 +102,14 @@ class Web(Controller):
         return self._view.render(request, "web/confirm-purchase.html", ctx)
 
     async def checkout(self, request: Request, payload: CheckoutPayload):
-        result, priced = await process_checkout(payload)
+        checkout = await Checkout(payload).process()
+        result = checkout.result
+        priced = checkout.priced
 
         success_url = f"{str(request.base_url).rstrip('/')}/pedido/confirmado?order_id={result.order_id}"
+        mp_data = {"preference_id": "", "init_point": ""}
         try:
-            mp = await create_preference(
+            mp = await (await MercadoPago.create()).create_preference(
                 order_id=result.order_id,
                 priced=priced,
                 delivery_fee=result.delivery_fee,
@@ -114,21 +117,21 @@ class Web(Controller):
                 payer_phone=payload.customer.phone,
                 success_url=success_url,
             )
+            mp_data = mp.preference_result()
         except MercadoPagoError as e:
             LOG.warning("checkout sem MP: %s", e)
-            mp = {"preference_id": "", "init_point": ""}
 
-        if mp["preference_id"] or mp["init_point"]:
+        if mp_data["preference_id"] or mp_data["init_point"]:
             order = await Order().find("id = :id", id=result.order_id).fetch()
             if order is not None:
-                order.mp_preference_id = mp["preference_id"] or None
-                order.mp_init_point = mp["init_point"] or None
+                order.mp_preference_id = mp_data["preference_id"] or None
+                order.mp_init_point = mp_data["init_point"] or None
                 await order.save()
 
         return {
             "order_id": result.order_id,
-            "preference_id": mp["preference_id"],
-            "init_point": mp["init_point"],
+            "preference_id": mp_data["preference_id"],
+            "init_point": mp_data["init_point"],
             "subtotal": float(result.subtotal),
             "delivery_fee": float(result.delivery_fee),
             "total": float(result.total),

@@ -58,7 +58,7 @@ Bloqueia todos os endpoints `/admin/*` antes de implementá-los.
 - [x] `Web.index` injeta `menu_json` no template (`<script id="menu-data">`)
 - [x] Refatorar `themes/web/assets/js/scripts.js` para ler `menu-data` do DOM em vez de importar `data.js`
 - [x] Endpoint `GET /api/menu` testado contra dados reais
-- [ ] Imagens dos produtos servidas a partir de `storage/images` e upload usando o componente `coffeecode-uploader`
+- [x] Imagens dos produtos servidas a partir de `storage/images` e upload usando o componente `coffeecode-uploader`
 
 ---
 
@@ -179,4 +179,7 @@ Auditoria explícita de cada vetor antes de prod.
 - [ ] Atualizar `docs/endpoints.md` com schemas Pydantic finais
 - [ ] Garantir que `/docs` (Swagger auto do FastAPI) está coerente
 
-Tambem tem o support com uploader, pager, thumb e seo
+Migrations com YOYO e sql puro
+Refatorar classe do MP e Webhook para efetuar compra like https://github.com/FredericoSantana/cafecontrol/blob/main/source/Models/CafeApp/AppCreditCard.php
+Adicionar itens de SEO no controller Web
+
