@@ -1,8 +1,8 @@
 #!/bin/sh
 set -e
 
-echo "[entrypoint] running alembic migrations..."
-alembic upgrade head
+echo "[entrypoint] running yoyo migrations..."
+python -m scripts.migrate
 
 echo "[entrypoint] starting: $*"
 exec "$@"
