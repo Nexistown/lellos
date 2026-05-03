@@ -179,3 +179,21 @@ Auditoria explícita de cada vetor antes de prod.
 - [x] `docs/endpoints.md` substituído pela rota viva `/docs` (Swagger gerado pelo FastAPI)
 - [x] Garantir que `/docs` (Swagger auto do FastAPI) está coerente
 
+---
+
+## Backlog — próximas iterações
+
+### CRUD de tamanhos de pizza no admin
+
+Hoje `pizza_sizes` é populado apenas via `scripts/seed.py` e não tem UI. Regras de meio-a-meio são implícitas (qualquer pizza permite). Tornar configurável por tamanho.
+
+- [ ] Migration adicionando `allow_half TINYINT(1) NOT NULL DEFAULT 1` em `pizza_sizes` (com `.rollback.sql`)
+- [ ] Atualizar `seed.py` (PIZZA_SIZES) com `allow_half` por entrada (ex: P=0, M/G/GG=1)
+- [ ] Endpoints admin `/admin/api/pizza-sizes` (`GET` listagem, `POST` criar, `PATCH` editar, `DELETE` remover) — controller `PizzaSizes` em `source/app/admin/pizza_sizes.py`
+- [ ] Schemas Pydantic em `source/app/schemas/admin.py` (`PizzaSizeWrite`, `PizzaSizePatch`)
+- [ ] Validar `multiplier > 0`, `size_key` único, `sort_order` único (ou aceitar duplicado)
+- [ ] Page `partials/page-tamanhos.html` no admin (lista + modal de edição) + nav no `sidebar.html`
+- [ ] Alpine state em `themes/admin/assets/js/scripts.js` para CRUD
+- [ ] Backend: `Checkout._price_item` consulta `allow_half` do tamanho; rejeitar `half_product_id` quando `allow_half=0`
+- [ ] Frontend público: `serialize_size` inclui `allow_half`; modal de produto esconde toggle "metade/metade" quando size selecionado não permite
+
