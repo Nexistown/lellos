@@ -1,3 +1,5 @@
-{% if banner_text %}
+{% if not store_open %}
+<div class="banner banner-closed"><i class="ph ph-clock"></i> {{ store_message or 'Loja fechada no momento' }}</div>
+{% elif banner_text %}
 <div class="banner"><i class="ph ph-motorcycle"></i> {{ banner_text }}</div>
 {% endif %}

@@ -12,6 +12,14 @@ function _readMenuData() {
   }
 }
 
+function _readStoreStatus() {
+  const tag = document.getElementById('store-status');
+  if (!tag) return { open: true, message: null };
+  try {
+    return JSON.parse(tag.textContent);
+  } catch { return { open: true, message: null }; }
+}
+
 const STORAGE_KEYS = { cart: 'lellos:cart', customer: 'lellos:customer' };
 function _readStorage(key, fallback) {
   try {
@@ -30,6 +38,7 @@ function app() {
   const data = _readMenuData();
   const MENU_DATA = data.categories || {};
   const IMAGE_PALETTES = data.image_palettes || {};
+  const STORE_STATUS = _readStoreStatus();
   const firstKey = Object.keys(MENU_DATA)[0] || '';
   const persistedCart = _readStorage(STORAGE_KEYS.cart, []);
   const persistedCustomer = _readStorage(STORAGE_KEYS.customer, { name: '', phone: '' });
@@ -45,6 +54,8 @@ function app() {
     selectedCat:    null,
     showCart:       false,
     showCheckout:   false,
+    storeOpen:      !!STORE_STATUS.open,
+    storeMessage:   STORE_STATUS.message || '',
 
     // modal state
     selectedSize: null,

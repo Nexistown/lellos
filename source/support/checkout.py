@@ -14,6 +14,7 @@ from source.models.order_item import OrderItem
 from source.models.pizza_size import PizzaSize
 from source.models.product import Product
 from source.models.setting import Setting
+from source.support.store_status import StoreStatus
 
 
 def _money(value: Decimal | float | int | str) -> Decimal:
@@ -137,6 +138,10 @@ async def _read_delivery_fee() -> Decimal:
 
 
 async def process_checkout(payload: CheckoutPayload) -> tuple[CheckoutResult, list[PricedItem]]:
+    status = await StoreStatus.current()
+    if not status.open:
+        raise HTTPException(status_code=409, detail=status.message or "Loja fechada no momento")
+
     priced = [await _price_item(it) for it in payload.items]
     subtotal = _money(sum((p.subtotal for p in priced), Decimal("0")))
     delivery_fee = await _read_delivery_fee()

@@ -61,8 +61,10 @@
         <span style="font-family:var(--font-h);font-weight:800;font-size:18px;color:var(--red);" x-text="fmt(cartTotal)"></span>
       </div>
       <button class="btn-primary" style="margin-top:14px;"
-        @click="showCart = false; showCheckout = true;">
-        Finalizar Pedido <i class="ph ph-arrow-right"></i>
+        :disabled="!storeOpen"
+        @click="storeOpen ? (showCart = false, showCheckout = true) : showAlert(storeMessage || 'Loja fechada no momento', 'Loja fechada')">
+        <span x-show="storeOpen">Finalizar Pedido <i class="ph ph-arrow-right"></i></span>
+        <span x-show="!storeOpen"><i class="ph ph-clock"></i> Loja fechada</span>
       </button>
     </div>
 

@@ -54,6 +54,8 @@ input:focus { border-color: var(--red) !important; box-shadow: 0 0 0 3px rgba(20
 }
 
 /* ── Banner ──────────────────────────────────────────────── */
+.banner-closed { background: #b00020 !important; color: white !important; }
+.btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
 .banner {
   background: var(--amber); text-align: center;
   padding: 8px 16px; font-family: var(--font-h);

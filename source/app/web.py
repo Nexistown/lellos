@@ -15,6 +15,7 @@ from source.models.product import Product
 from source.models.setting import Setting
 from source.support.checkout import process_checkout
 from source.support.mercadopago import MercadoPagoError, create_preference
+from source.support.store_status import StoreStatus
 
 LOG = logging.getLogger(__name__)
 
@@ -67,6 +68,7 @@ class Web(Controller):
         menu = {"categories": menu, "image_palettes": IMAGE_PALETTES}
 
         banner_text = await Setting().find_setting("banner_text")
+        store_status = await StoreStatus.current()
 
         return self._view.render(
             request,
@@ -74,6 +76,9 @@ class Web(Controller):
             {
                 "menu_json": json.dumps(menu, ensure_ascii=False),
                 "banner_text": banner_text,
+                "store_open": store_status.open,
+                "store_message": store_status.message,
+                "store_status_json": json.dumps(store_status.to_dict(), ensure_ascii=False),
             },
         )
 

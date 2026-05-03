@@ -5,6 +5,7 @@
 
 {% block content %}
 <script id="menu-data" type="application/json">{{ menu_json | safe }}</script>
+<script id="store-status" type="application/json">{{ store_status_json | safe }}</script>
 <div x-data="app()">
   {% include "web/partials/header.html" %}
   {% include "web/partials/banner.html" %}

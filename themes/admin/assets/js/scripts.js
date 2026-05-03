@@ -343,6 +343,7 @@ function admin() {
           closes_at: h.open ? (h.to || null) : null,
         }));
         await api('PUT', '/admin/api/business-hours', { days });
+        await this.loadHours();
         this.showToast({ type: 'success', icon: 'ph ph-check-circle', title: 'Horários salvos', message: 'Atualizado com sucesso.' });
       } catch (e) {
         this.showToast({ type: 'error', icon: 'ph ph-warning', title: 'Erro', message: e.detail || e.message });
