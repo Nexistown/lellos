@@ -174,17 +174,13 @@ Se persistir, checar `Caddyfile` (host correto, upstream `app:8000`) e `docker c
 
 ## Acesso remoto ao banco (debug)
 
-DB exposto apenas em `127.0.0.1:3306` na VPS (compose.prod.yml). Acesso via SSH tunnel:
+DB exposto apenas em `127.0.0.1:3306` na VPS (compose.prod.yml). Procedimento completo (SSH tunnel, GUI clients, backup via tunnel, troubleshooting) em [`db-access.md`](db-access.md).
 
+Quick reference:
 ```bash
-# local
 ssh -L 3307:127.0.0.1:3306 ubuntu@<ip-vps>
-
-# em outro terminal
 mariadb -h 127.0.0.1 -P 3307 -u $USER -p $DB
 ```
-
-Conexão GUI (DBeaver/TablePlus): host=`127.0.0.1`, port=`3307`.
 
 ---
 

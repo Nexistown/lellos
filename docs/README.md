@@ -31,6 +31,7 @@ lellos/
     ├── README.md            # este arquivo
     ├── deploy.md            # runbook de deploy (Oracle Cloud)
     ├── incidents.md         # runbook de incidentes
+    ├── db-access.md         # acesso remoto ao banco via SSH tunnel
     ├── notificacoes-telegram.md
     └── todos.md             # roadmap por fase
 ```
@@ -41,6 +42,7 @@ lellos/
 - **Setup local:** [README do repositório](../README.md).
 - **Deploy em produção:** [`deploy.md`](deploy.md).
 - **Incidentes / runbook:** [`incidents.md`](incidents.md).
+- **Acesso remoto ao banco:** [`db-access.md`](db-access.md).
 - **Plano de notificações Telegram:** [`notificacoes-telegram.md`](notificacoes-telegram.md).
 
 ## Convenções
