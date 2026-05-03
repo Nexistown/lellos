@@ -20,7 +20,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 
     CSP = (
         "default-src 'self'; "
-        "script-src 'self' https://unpkg.com https://static.cloudflareinsights.com 'unsafe-inline'; "
+        "script-src 'self' https://unpkg.com https://static.cloudflareinsights.com 'unsafe-inline' 'unsafe-eval'; "
         "style-src 'self' https://fonts.googleapis.com https://unpkg.com 'unsafe-inline'; "
         "font-src 'self' https://fonts.gstatic.com https://unpkg.com; "
         "img-src 'self' data: https:; "
