@@ -3,12 +3,12 @@
 // ═══════════════════════════════════════════════════════════
 function _readMenuData() {
   const tag = document.getElementById('menu-data');
-  if (!tag) return { categories: {}, image_palettes: {} };
+  if (!tag) return { categories: {}, image_palettes: {}, edges: [], edges_by_product: {} };
   try {
     return JSON.parse(tag.textContent);
   } catch (e) {
     console.error('menu-data parse error', e);
-    return { categories: {}, image_palettes: {} };
+    return { categories: {}, image_palettes: {}, edges: [], edges_by_product: {} };
   }
 }
 
@@ -46,6 +46,9 @@ function app() {
   const data = _readMenuData();
   const MENU_DATA = data.categories || {};
   const IMAGE_PALETTES = data.image_palettes || {};
+  const EDGES = Array.isArray(data.edges) ? data.edges : [];
+  const EDGES_BY_PRODUCT = data.edges_by_product || {};
+  const EDGES_BY_ID = Object.fromEntries(EDGES.map(e => [e.id, e]));
   const STORE_STATUS = _readStoreStatus();
   const STORE_CONFIG = _readStoreConfig();
   const firstKey = Object.keys(MENU_DATA)[0] || '';
@@ -70,10 +73,14 @@ function app() {
 
     // modal state
     selectedSize: null,
+    selectedEdgeId: null,
     isHalfHalf:   false,
     halfItem:     null,
     searchHalf:   '',
     qty:          1,
+    edges:        EDGES,
+    edgesById:    EDGES_BY_ID,
+    edgesByProduct: EDGES_BY_PRODUCT,
 
     // checkout
     customerName:  persistedCustomer?.name || '',
@@ -109,6 +116,14 @@ function app() {
       });
       this.$watch('customerName', persistCustomer);
       this.$watch('customerPhone', persistCustomer);
+      const resetEdge = () => {
+        if (!this.availableEdgeIds.includes(Number(this.selectedEdgeId))) {
+          this.selectedEdgeId = null;
+        }
+      };
+      this.$watch('selectedSize', resetEdge);
+      this.$watch('halfItem', resetEdge);
+      this.$watch('isHalfHalf', () => { this.selectedEdgeId = null; });
     },
 
     // ── Getters ─────────────────────────────
@@ -143,15 +158,42 @@ function app() {
       if (!this.selectedHasSizes()) return null;
       return this.selectedSizes.find(s => s.key === this.selectedSize) || null;
     },
+    get selectedAllowsHalf() {
+      const s = this.selectedSizeObj;
+      return !!(s && s.allow_half);
+    },
+    get availableEdgeIds() {
+      if (!this.selectedItem || !this.selectedHasSizes() || !this.selectedSizeObj) return [];
+      const sizeId = this.selectedSizeObj.id;
+      const primary = (this.edgesByProduct[String(this.selectedItem.id)] || {})[sizeId] || [];
+      if (!this.isHalfHalf || !this.halfItem) return primary;
+      const secondary = (this.edgesByProduct[String(this.halfItem.id)] || {})[sizeId] || [];
+      const set = new Set(secondary);
+      return primary.filter(id => set.has(id));
+    },
+    get availableEdges() {
+      return this.availableEdgeIds
+        .map(id => this.edgesById[id])
+        .filter(Boolean);
+    },
+    get selectedEdgeObj() {
+      if (!this.selectedEdgeId) return null;
+      return this.edgesById[this.selectedEdgeId] || null;
+    },
     get unitPrice() {
       if (!this.selectedItem) return 0;
+      let price = 0;
       if (this.selectedHasSizes()) {
         const mult = this.selectedSizeObj?.multiplier || 1;
         if (this.isHalfHalf && this.halfItem)
-          return Math.max(this.selectedItem.basePrice, this.halfItem.basePrice) * mult;
-        return this.selectedItem.basePrice * mult;
+          price = Math.max(this.selectedItem.basePrice, this.halfItem.basePrice) * mult;
+        else
+          price = this.selectedItem.basePrice * mult;
+        if (this.selectedEdgeObj) price += Number(this.selectedEdgeObj.extra_price || 0);
+      } else {
+        price = this.selectedItem.price?.unit || 0;
       }
-      return this.selectedItem.price?.unit || 0;
+      return price;
     },
     get filteredHalfPizzas() {
       if (!this.selectedItem) return [];
@@ -183,19 +225,23 @@ function app() {
       this.halfItem     = null;
       this.searchHalf   = '';
       this.qty          = 1;
+      this.selectedEdgeId = null;
       const sizes = this.menu[catKey]?.sizes;
       this.selectedSize = sizes && sizes.length ? sizes[0].key : null;
     },
 
     addToCart() {
-      const name = this.isHalfHalf && this.halfItem
+      let name = this.isHalfHalf && this.halfItem
         ? `${this.selectedItem.name} / ${this.halfItem.name}`
         : this.selectedItem.name;
+      if (this.selectedEdgeObj) name = `${name} (borda ${this.selectedEdgeObj.name})`;
       const entry = {
-        id:    `${this.selectedItem.id}-${this.selectedSize || 'un'}-${this.halfItem?.id || ''}-${Date.now()}`,
+        id:    `${this.selectedItem.id}-${this.selectedSize || 'un'}-${this.halfItem?.id || ''}-${this.selectedEdgeId || ''}-${Date.now()}`,
         product_id:      Number(this.selectedItem.id),
         half_product_id: this.halfItem ? Number(this.halfItem.id) : null,
         size_key:        this.selectedSize || null,
+        edge_id:         this.selectedEdgeId ? Number(this.selectedEdgeId) : null,
+        edge_name:       this.selectedEdgeObj?.name || null,
         name,
         size:  this.selectedSizeObj?.label || null,
         price: this.unitPrice,
@@ -226,6 +272,7 @@ function app() {
         qty: c.qty,
         size_key: c.size_key || null,
         half_product_id: c.half_product_id || null,
+        edge_id: c.edge_id || null,
       }));
       try {
         const res = await fetch('/checkout', {

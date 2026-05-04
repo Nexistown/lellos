@@ -557,11 +557,12 @@ function admin() {
         id: null, name: '', description: '', category_id: this.categories[0]?.id || null,
         unit_price: '', base_price: '', image_key: '', popular: false, active: true,
         priceMode: 'unit',
+        edgeCombos: new Set(),
       };
       this.pendingImageFile = null;
       this.productModal = true;
     },
-    editProduct(p) {
+    async editProduct(p) {
       this.editingProduct = {
         id: p.id, name: p.name, description: p.description || '',
         category_id: p.category_id,
@@ -572,9 +573,31 @@ function admin() {
         active: !!p.active,
         image_url: p.image_url,
         priceMode: p.base_price !== null ? 'base' : 'unit',
+        edgeCombos: new Set(),
       };
       this.pendingImageFile = null;
       this.productModal = true;
+      try {
+        const data = await api('GET', `/admin/api/products/${p.id}/edges`);
+        const set = new Set();
+        for (const c of (data.combos || [])) {
+          set.add(`${c.size_id}-${c.edge_id}`);
+        }
+        this.editingProduct.edgeCombos = set;
+      } catch {}
+    },
+    isPizzaCategory(catId) {
+      const cat = this.categories.find(c => c.id === catId);
+      return !!(cat && (cat.slug || '').startsWith('pizzas'));
+    },
+    toggleEdgeCombo(sizeId, edgeId) {
+      const key = `${sizeId}-${edgeId}`;
+      const set = new Set(this.editingProduct.edgeCombos || []);
+      if (set.has(key)) set.delete(key); else set.add(key);
+      this.editingProduct.edgeCombos = set;
+    },
+    edgeComboHas(sizeId, edgeId) {
+      return (this.editingProduct.edgeCombos || new Set()).has(`${sizeId}-${edgeId}`);
     },
     onProductImageSelected(event) {
       const file = event.target.files?.[0];
@@ -616,6 +639,13 @@ function admin() {
           this.saving.image = true;
           await api('POST', `/admin/api/products/${saved.id}/image`, fd, true);
           this.saving.image = false;
+        }
+        if (this.isPizzaCategory(payload.category_id)) {
+          const combos = Array.from(this.editingProduct.edgeCombos || []).map(k => {
+            const [size_id, edge_id] = k.split('-').map(Number);
+            return { size_id, edge_id };
+          });
+          await api('PUT', `/admin/api/products/${saved.id}/edges`, { combos });
         }
         await this.refreshAfterProduct();
         this.productModal = false;

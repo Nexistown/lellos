@@ -196,7 +196,7 @@ Hoje `pizza_sizes` é populado apenas via `scripts/seed.py` e não tem UI. Regra
 - [x] Page `partials/page-tamanhos.html` no admin (lista + modal de edição) + nav no `sidebar.html`
 - [x] Alpine state em `themes/admin/assets/js/scripts.js` para CRUD
 - [x] Backend: `Checkout._price_item` consulta `allow_half` do tamanho; rejeitar `half_product_id` quando `allow_half=0`
-- [x] Frontend público: `serialize_size` inclui `allow_half` (modal de produto pendente — refactor Alpine)
+- [x] Frontend público: `serialize_size` inclui `allow_half`; modal esconde toggle "metade/metade" quando size selecionado não permite
 
 ### CRUD de bordas recheadas
 
@@ -215,17 +215,17 @@ Bordas recheadas são opcionais por pizza. Disponibilidade depende do **par (sab
 - [x] Schemas Pydantic em `source/app/schemas/admin.py` (`PizzaEdgeWrite`, `PizzaEdgePatch`, `ProductEdgesReplace` com lista de tuplas)
 - [x] Validar `extra_price >= 0`, `slug` único, integridade referencial (size_id e edge_id existirem ao gravar matriz)
 - [x] Page `partials/page-bordas.html` no admin (lista + modal CRUD) + nav no `sidebar.html`
-- [ ] Modal de produto-pizza no admin ganha matriz tamanhos × bordas (checkboxes) — só visível pra produtos da categoria `pizzas`
-- [x] Alpine state em `themes/admin/assets/js/scripts.js` para CRUD de bordas (matriz por produto pendente)
+- [x] Modal de produto-pizza no admin ganha matriz tamanhos × bordas (checkboxes) — só visível pra produtos da categoria `pizzas`
+- [x] Alpine state em `themes/admin/assets/js/scripts.js` para CRUD de bordas + matriz por produto
 - [x] Backend `Checkout._price_item`:
   - `CheckoutItem` ganha campo `edge_id: int | None`
   - Quando `edge_id` informado: validar que `(product_id, size_id, edge_id)` existe em `product_size_edges`; rejeitar 400 se não permitido
   - Meio-a-meio: validar combinação contra **ambos** os sabores (mesmo size + mesmo edge); preço da borda incide uma vez (não por metade)
   - `unit_price` final = `(base × multiplier) + extra_price` da borda
 - [x] Snapshot em `order_items`: colunas `edge_id`, `edge_name`, `edge_extra_price` (na migration 0008)
-- [x] Frontend público — backend pronto:
+- [x] Frontend público:
   - `Web.index` injeta `edges` + `edges_by_product` (mapa `{product_id: {size_id: [edge_id]}}`) no menu_json
-  - [ ] Modal de produto (Alpine `themes/web/assets/js/scripts.js`): dropdown de borda só em pizzas; filtra por size; recalcula preço; em meio-a-meio interseta bordas dos dois sabores
+  - Modal Alpine: dropdown de borda só em pizzas; filtra por size; recalcula preço; em meio-a-meio interseta bordas dos dois sabores
 - [ ] Notificação Telegram: `Telegram.order_created` inclui borda no texto do item
 - [ ] Notificação WhatsApp (quando implementada): mesmo
 

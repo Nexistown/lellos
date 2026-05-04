@@ -46,7 +46,7 @@
             </div>
           </template>
 
-          <template x-if="selectedHasSizes()">
+          <template x-if="selectedHasSizes() && selectedAllowsHalf">
             <div style="margin-bottom:20px;">
               <div class="toggle-row">
                 <div class="section-label" style="margin:0;">Meio a Meio?</div>
@@ -85,6 +85,26 @@
                     </button>
                   </template>
                 </div>
+              </div>
+            </div>
+          </template>
+
+          <template x-if="selectedHasSizes() && availableEdges.length > 0">
+            <div style="margin-bottom:20px;">
+              <div class="section-label">Borda recheada (opcional)</div>
+              <div class="sizes" style="flex-direction:column;gap:8px;">
+                <button class="size-btn" :class="!selectedEdgeId ? 'active' : ''"
+                  @click="selectedEdgeId = null">
+                  <span class="size-name">Sem borda</span>
+                  <span class="size-price">+ R$ 0,00</span>
+                </button>
+                <template x-for="e in availableEdges" :key="e.id">
+                  <button class="size-btn" :class="selectedEdgeId === e.id ? 'active' : ''"
+                    @click="selectedEdgeId = e.id">
+                    <span class="size-name" x-text="e.name"></span>
+                    <span class="size-price" x-text="'+ ' + fmt(e.extra_price)"></span>
+                  </button>
+                </template>
               </div>
             </div>
           </template>
