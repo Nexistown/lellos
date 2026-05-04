@@ -30,7 +30,7 @@ class Settings(Controller):
         all_keys = list(PUBLIC_KEYS) + list(SECRET_KEYS)
         data = await Setting().find_settings(all_keys)
         out = {key: data.get(key, "") for key in PUBLIC_KEYS}
-        out["_secrets"] = {key: bool(data.get(key)) for key in SECRET_KEYS}
+        out["_secrets"] = {key: data.get(key, "") for key in SECRET_KEYS}
         return out
 
     async def update(self, request: Request, payload: AdminSettingsPatch):

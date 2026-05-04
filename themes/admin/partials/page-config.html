@@ -8,7 +8,11 @@
       </div>
       <div class="form-group">
         <label for="store_phone" class="form-label">Telefone da loja</label>
-        <input id="store_phone" class="form-input" type="tel" x-model="settings.store_phone" />
+        <input id="store_phone" class="form-input" type="tel"
+               :value="formatPhone(settings.store_phone)"
+               @input="settings.store_phone = formatPhone($event.target.value)"
+               maxlength="15"
+               placeholder="(11) 99999-9999" />
       </div>
     </div>
     <div class="form-group">
@@ -70,13 +74,52 @@
     <div class="form-row">
       <div class="form-group">
         <label class="form-label">WhatsApp</label>
-        <input class="form-input" type="tel" x-model="settings.whatsapp" placeholder="(11) 99999-9999" />
+        <input class="form-input" type="tel"
+               :value="formatPhone(settings.whatsapp)"
+               @input="settings.whatsapp = formatPhone($event.target.value)"
+               maxlength="15"
+               placeholder="(11) 99999-9999" />
       </div>
       <div class="form-group">
         <label class="form-label">Instagram</label>
         <input class="form-input" type="text" x-model="settings.instagram" placeholder="@lellos.pizzaria" />
       </div>
     </div>
+  </div>
+
+  <div class="config-section">
+    <h3><i class="ph ph-plug"></i> Integrações</h3>
+    <p style="font-size:13px;color:var(--muted);margin:-4px 0 16px;">
+      Tokens sensíveis. Use o botão "Mostrar" para revelar o valor atual.
+    </p>
+
+    <template x-for="key in integrationKeys" :key="key">
+      <div class="form-group" style="margin-bottom:14px;">
+        <label class="form-label" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <span x-text="integrationLabels[key]"></span>
+          <span style="font-size:11px;font-weight:500;display:inline-flex;align-items:center;gap:4px;"
+                :style="secretsConfigured[key] ? 'color:var(--green);' : 'color:var(--muted);'">
+            <i class="ph" :class="secretsConfigured[key] ? 'ph-check-circle' : 'ph-circle-dashed'" style="font-size:14px;line-height:1;"></i>
+            <span x-text="secretsConfigured[key] ? 'Configurado' : 'Não configurado'"></span>
+          </span>
+        </label>
+        <div style="position:relative;">
+          <input class="form-input"
+                 :type="secretsShow[key] ? 'text' : 'password'"
+                 x-model="secretsInput[key]"
+                 placeholder="Cole o valor aqui"
+                 autocomplete="off"
+                 style="padding-right:84px;" />
+          <button type="button"
+                  @click="secretsShow[key] = !secretsShow[key]"
+                  class="btn-show-secret"
+                  :title="secretsShow[key] ? 'Ocultar' : 'Mostrar'">
+            <i class="ph" :class="secretsShow[key] ? 'ph-eye-slash' : 'ph-eye'"></i>
+            <span x-text="secretsShow[key] ? 'Ocultar' : 'Mostrar'"></span>
+          </button>
+        </div>
+      </div>
+    </template>
   </div>
 
   <button class="btn btn-primary" style="padding:12px 28px;font-size:15px;"
