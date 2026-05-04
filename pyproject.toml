@@ -20,6 +20,9 @@ dependencies = [
 dev = [
     "poethepoet>=0.29",
     "faker>=40.15.0",
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "coverage>=7.6",
 ]
 
 [tool.poe.tasks]
@@ -30,6 +33,32 @@ dev = [
   migrate = "python -m scripts.migrate"
   create-admin = "python -m scripts.create_admin"
   seed = "python -m scripts.seed"
+  test = "pytest"
+  coverage = { shell = "coverage run -m pytest && coverage report -m" }
 
 [tool.poe.tasks.dev]
   sequence = ["db-up", "migrate", "seed", "dev-server"]
+
+[tool.pytest.ini_options]
+  asyncio_mode = "auto"
+  testpaths = ["tests"]
+  filterwarnings = [
+    "ignore::DeprecationWarning",
+  ]
+  markers = [
+    "integration: testes que dependem de MariaDB",
+  ]
+
+[tool.coverage.run]
+  source = ["source", "main"]
+  omit = ["tests/*", "scripts/*", "migrations/*"]
+  branch = true
+
+[tool.coverage.report]
+  exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == .__main__.:",
+    "raise NotImplementedError",
+  ]
+  fail_under = 70
+  show_missing = true

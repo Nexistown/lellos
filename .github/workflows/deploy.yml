@@ -17,7 +17,65 @@ env:
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11
+        env:
+          MARIADB_ROOT_PASSWORD: root_password
+          MARIADB_DATABASE: local_db
+          MARIADB_USER: local_user
+          MARIADB_PASSWORD: local_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      DATA_LAYER_DRIVER: mariadb
+      DATA_LAYER_HOST: 127.0.0.1
+      DATA_LAYER_PORT: 3306
+      DATA_LAYER_USER: local_user
+      DATA_LAYER_PASSWORD: local_password
+      DATA_LAYER_DATABASE: lellos_test
+      MARIADB_ROOT_PASSWORD: root_password
+      SESSION_SECRET_KEY: ci-session-secret
+      APP_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --all-groups
+
+      - name: Wait for MariaDB
+        run: |
+          for i in {1..30}; do
+            if mysqladmin ping -h 127.0.0.1 -P 3306 -uroot -proot_password --silent; then
+              echo "mariadb up"; exit 0
+            fi
+            sleep 2
+          done
+          echo "mariadb timeout"; exit 1
+
+      - name: Run tests
+        run: uv run pytest -v
+
   build-and-push:
+    needs: test
     runs-on: ubuntu-latest
     permissions:
       contents: read

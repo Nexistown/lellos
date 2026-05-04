@@ -134,14 +134,14 @@ Auditoria explícita de cada vetor antes de prod.
 
 ## Fase 8 — Testes
 
-- [ ] Adicionar `pytest`, `pytest-asyncio`, `httpx` em dev deps
-- [ ] Fixture de DB de teste (DB separado ou transação rollback)
-- [ ] Testes de integração dos endpoints públicos (`/`, `/api/menu`, `/checkout`)
-- [ ] Testes do webhook (mock de payload MP, idempotência)
-- [ ] Testes de auth (login OK, falha, expiração, middleware)
-- [ ] Testes do admin CRUD de produtos
-- [ ] Cobertura mínima de 70% nos paths críticos (checkout, webhook, auth)
-- [ ] Task `poe test` e `poe coverage`
+- [x] Adicionar `pytest`, `pytest-asyncio`, `httpx` em dev deps
+- [x] Fixture de DB de teste (DB separado ou transação rollback)
+- [x] Testes de integração dos endpoints públicos (`/`, `/api/menu`, `/checkout`)
+- [x] Testes do webhook (mock de payload MP, idempotência)
+- [x] Testes de auth (login OK, falha, expiração, middleware)
+- [x] Testes do admin CRUD de produtos
+- [x] Cobertura mínima de 70% nos paths críticos (checkout, webhook, auth)
+- [x] Task `poe test` e `poe coverage`
 
 ---
 
@@ -151,7 +151,8 @@ Auditoria explícita de cada vetor antes de prod.
 - [x] `compose.prod.yml` com app + db + reverse proxy (Traefik ou Nginx)
 - [x] Certificado TLS via Let's Encrypt (Traefik resolve auto)
 - [x] CI/CD (GitHub Actions):
-  - Lint + testes em PR
+  - [x] Testes em PR para `main` (workflow `ci.yml` com MariaDB service)
+  - [x] Step de testes no `deploy.yml` antes de build/push
   - Build da imagem Docker em merge na `main`
   - Deploy automático para servidor (SSH + `docker compose pull && up -d`)
   - Migrations executadas como step pré-deploy contra DB de prod
