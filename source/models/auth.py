@@ -55,6 +55,8 @@ class Auth:
 
     @staticmethod
     async def logout(session_id: str):
+        if not session_id:
+            return
         session_found = await Session().find_by_session_id(session_id)
         if session_found:
             LOG.info("logout user_id=%s", session_found.user_id)
@@ -63,6 +65,8 @@ class Auth:
     @staticmethod
     async def user(request) -> User | None:
         session_id = request.cookies.get(CONF_SESSION_COOKIE)
+        if not session_id:
+            return None
         session = Session()
         if not (session := await session.find_by_session_id(session_id)):
             return None
