@@ -50,8 +50,8 @@ function admin() {
   return {
     page: 'dashboard',
     currentTime: '',
-    loading: { summary: false, orders: false, products: false, reports: false, settings: false, hours: false },
-    saving: { product: false, order: false, settings: false, hours: false, image: false },
+    loading: { summary: false, orders: false, products: false, reports: false, settings: false, hours: false, sizes: false, edges: false },
+    saving: { product: false, order: false, settings: false, hours: false, image: false, size: false, edge: false },
     errors: {},
 
     summary: { today: {}, month: {}, products: {} },
@@ -59,6 +59,11 @@ function admin() {
     productsList: [],
     categories: [],
     pizzaSizes: [],
+    pizzaEdges: [],
+    sizeModal: false,
+    edgeModal: false,
+    editingSize: {},
+    editingEdge: {},
     settings: {
       store_name: '', store_phone: '', store_address: '', delivery_fee: '0.00',
       payment_methods: '', telegram_chat_id: '', banner_text: '',
@@ -125,7 +130,15 @@ function admin() {
     ],
 
     get pageTitle() {
-      return { dashboard: 'Dashboard', pedidos: 'Pedidos', produtos: 'Produtos', relatorios: 'Relatórios', config: 'Configurações' }[this.page] || '';
+      return {
+        dashboard: 'Dashboard',
+        pedidos: 'Pedidos',
+        produtos: 'Produtos',
+        tamanhos: 'Tamanhos de pizza',
+        bordas: 'Bordas recheadas',
+        relatorios: 'Relatórios',
+        config: 'Configurações',
+      }[this.page] || '';
     },
     get pendingCount() {
       return (this.summary.today?.pending || 0) + (this.summary.today?.in_delivery || 0);
@@ -323,6 +336,110 @@ function admin() {
       try {
         this.categories = await api('GET', '/admin/api/categories');
       } catch {}
+    },
+    async loadPizzaSizes() {
+      this.loading.sizes = true;
+      try { this.pizzaSizes = await api('GET', '/admin/api/pizza-sizes'); }
+      catch (e) { this.errors.sizes = e.message; }
+      finally { this.loading.sizes = false; }
+    },
+    async loadPizzaEdges() {
+      this.loading.edges = true;
+      try { this.pizzaEdges = await api('GET', '/admin/api/pizza-edges'); }
+      catch (e) { this.errors.edges = e.message; }
+      finally { this.loading.edges = false; }
+    },
+
+    openNewSize() {
+      this.editingSize = { id: null, size_key: '', label: '', multiplier: 1, allow_half: true, sort_order: 0 };
+      this.sizeModal = true;
+    },
+    openEditSize(s) {
+      this.editingSize = { ...s };
+      this.sizeModal = true;
+    },
+    async saveSize() {
+      this.saving.size = true;
+      try {
+        const body = {
+          size_key: (this.editingSize.size_key || '').trim().toUpperCase(),
+          label: (this.editingSize.label || '').trim(),
+          multiplier: String(this.editingSize.multiplier || '0'),
+          allow_half: !!this.editingSize.allow_half,
+          sort_order: Number(this.editingSize.sort_order || 0),
+        };
+        if (this.editingSize.id) {
+          await api('PATCH', `/admin/api/pizza-sizes/${this.editingSize.id}`, body);
+        } else {
+          await api('POST', '/admin/api/pizza-sizes', body);
+        }
+        this.sizeModal = false;
+        await this.loadPizzaSizes();
+        this.showToast({ type: 'success', icon: 'ph ph-check-circle', title: 'Tamanho salvo', message: 'Atualizado com sucesso.' });
+      } catch (e) {
+        this.showToast({ type: 'error', icon: 'ph ph-warning', title: 'Erro', message: e.detail || e.message });
+      } finally { this.saving.size = false; }
+    },
+    async deleteSize(s) {
+      const ok = await this.askConfirm(`Remover tamanho ${s.size_key}?`, 'Confirmar', { confirmLabel: 'Remover' });
+      if (!ok) return;
+      try {
+        await api('DELETE', `/admin/api/pizza-sizes/${s.id}`);
+        await this.loadPizzaSizes();
+        this.showToast({ type: 'success', icon: 'ph ph-check-circle', title: 'Tamanho removido' });
+      } catch (e) {
+        this.showToast({ type: 'error', icon: 'ph ph-warning', title: 'Erro', message: e.detail || e.message });
+      }
+    },
+
+    openNewEdge() {
+      this.editingEdge = { id: null, slug: '', name: '', extra_price: 0, sort_order: 0, active: true };
+      this.edgeModal = true;
+    },
+    openEditEdge(e) {
+      this.editingEdge = { ...e };
+      this.edgeModal = true;
+    },
+    async saveEdge() {
+      this.saving.edge = true;
+      try {
+        const body = {
+          slug: (this.editingEdge.slug || '').trim().toLowerCase(),
+          name: (this.editingEdge.name || '').trim(),
+          extra_price: String(this.editingEdge.extra_price || '0'),
+          sort_order: Number(this.editingEdge.sort_order || 0),
+          active: !!this.editingEdge.active,
+        };
+        if (this.editingEdge.id) {
+          await api('PATCH', `/admin/api/pizza-edges/${this.editingEdge.id}`, body);
+        } else {
+          await api('POST', '/admin/api/pizza-edges', body);
+        }
+        this.edgeModal = false;
+        await this.loadPizzaEdges();
+        this.showToast({ type: 'success', icon: 'ph ph-check-circle', title: 'Borda salva', message: 'Atualizada com sucesso.' });
+      } catch (err) {
+        this.showToast({ type: 'error', icon: 'ph ph-warning', title: 'Erro', message: err.detail || err.message });
+      } finally { this.saving.edge = false; }
+    },
+    async toggleEdgeActive(e) {
+      try {
+        await api('PATCH', `/admin/api/pizza-edges/${e.id}`, { active: !e.active });
+        await this.loadPizzaEdges();
+      } catch (err) {
+        this.showToast({ type: 'error', icon: 'ph ph-warning', title: 'Erro', message: err.detail || err.message });
+      }
+    },
+    async deleteEdge(e) {
+      const ok = await this.askConfirm(`Remover borda "${e.name}"?`, 'Confirmar', { confirmLabel: 'Remover' });
+      if (!ok) return;
+      try {
+        await api('DELETE', `/admin/api/pizza-edges/${e.id}`);
+        await this.loadPizzaEdges();
+        this.showToast({ type: 'success', icon: 'ph ph-check-circle', title: 'Borda removida' });
+      } catch (err) {
+        this.showToast({ type: 'error', icon: 'ph ph-warning', title: 'Erro', message: err.detail || err.message });
+      }
     },
     async loadHours() {
       this.loading.hours = true; this.errors.hours = null;
@@ -599,6 +716,8 @@ function admin() {
         this.loadSettings(),
         this.loadHours(),
         this.loadCategories(),
+        this.loadPizzaSizes(),
+        this.loadPizzaEdges(),
       ]);
       this._knownOrderIds = new Set(this.orders.map(o => o.id));
 

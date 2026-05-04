@@ -1,0 +1,82 @@
+<div x-show="page === 'bordas'">
+  <div class="card">
+    <div class="card-header">
+      <h3 style="margin:0;font-size:14px;color:var(--muted);">
+        Cobranças adicionais por borda recheada. Disponibilidade por sabor é configurada no cadastro do produto.
+      </h3>
+      <button class="btn btn-primary" @click="openNewEdge()">
+        <i class="ph ph-plus"></i> Nova Borda
+      </button>
+    </div>
+
+    <div>
+      <div style="padding:16px 20px;color:var(--muted);font-size:13px;" x-show="loading.edges">Carregando…</div>
+      <template x-for="e in pizzaEdges" :key="e.id">
+        <div class="product-row">
+          <div class="product-info">
+            <div class="product-name" :style="!e.active ? 'opacity:0.45;text-decoration:line-through;' : ''" x-text="e.name"></div>
+            <div class="product-meta">
+              Slug: <code x-text="e.slug"></code> ·
+              Adicional: <span class="fw-bold text-red"
+                x-text="'R$ ' + e.extra_price.toFixed(2).replace('.', ',')"></span>
+              <span x-show="!e.active" style="margin-left:6px;" class="tag">Inativa</span>
+            </div>
+          </div>
+          <div class="product-actions">
+            <button class="toggle" :class="e.active ? 'on' : ''" @click="toggleEdgeActive(e)"
+              :title="e.active ? 'Desativar' : 'Ativar'"></button>
+            <button class="btn btn-ghost btn-sm" @click="openEditEdge(e)"><i class="ph ph-pencil"></i> Editar</button>
+            <button class="btn btn-danger btn-sm" @click="deleteEdge(e)"><i class="ph ph-trash"></i></button>
+          </div>
+        </div>
+      </template>
+      <div style="padding:20px;text-align:center;color:var(--muted);font-size:14px;" x-show="!loading.edges && pizzaEdges.length === 0">
+        Nenhuma borda cadastrada.
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-overlay" x-show="edgeModal" @click.self="edgeModal = false" style="display:none;" x-transition>
+    <div class="modal" style="max-width:480px;">
+      <div class="modal-header">
+        <h3 x-text="editingEdge.id ? 'Editar borda' : 'Nova borda'"></h3>
+        <button @click="edgeModal = false"><i class="ph ph-x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Nome</label>
+          <input class="form-input" type="text" maxlength="60" x-model="editingEdge.name" placeholder="Catupiry" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Slug</label>
+            <input class="form-input" type="text" maxlength="40" x-model="editingEdge.slug" placeholder="catupiry" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Adicional (R$)</label>
+            <input class="form-input" type="number" step="0.01" min="0" x-model="editingEdge.extra_price" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Ordem</label>
+            <input class="form-input" type="number" min="0" x-model="editingEdge.sort_order" />
+          </div>
+          <div class="form-group" style="display:flex;align-items:center;gap:10px;padding-top:24px;">
+            <button type="button" class="toggle" :class="editingEdge.active ? 'on' : ''"
+                    @click="editingEdge.active = !editingEdge.active"></button>
+            <span style="font-size:13px;">Ativa</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" @click="edgeModal = false">Cancelar</button>
+        <button class="btn btn-primary" :disabled="saving.edge" @click="saveEdge()">
+          <i class="ph ph-floppy-disk"></i>
+          <span x-text="saving.edge ? 'Salvando…' : 'Salvar'"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -10,8 +10,10 @@ from source.models.category import Category
 from source.models.customer import Customer
 from source.models.order import Order
 from source.models.order_item import OrderItem
+from source.models.pizza_edge import PizzaEdge
 from source.models.pizza_size import PizzaSize
 from source.models.product import Product
+from source.models.product_size_edge import ProductSizeEdge
 from source.models.setting import Setting
 from source.support.store_status import StoreStatus
 
@@ -21,6 +23,7 @@ class PricedItem:
     product: dict
     half_product: dict | None
     size: dict | None
+    edge: dict | None
     qty: int
     unit_price: Decimal
     subtotal: Decimal
@@ -107,7 +110,32 @@ class Checkout:
             "size_key": row.size_key,
             "label": row.label,
             "multiplier": Decimal(str(row.multiplier)),
+            "allow_half": bool(int(row.allow_half or 0)),
         }
+
+    @staticmethod
+    async def _load_edge(edge_id: int) -> dict:
+        row = await PizzaEdge().find("id = :i AND active = 1", i=edge_id).fetch()
+        if row is None:
+            raise HTTPException(status_code=400, detail=f"edge {edge_id} not found or inactive")
+        return {
+            "id": row.id,
+            "slug": row.slug,
+            "name": row.name,
+            "extra_price": Decimal(str(row.extra_price)),
+        }
+
+    @staticmethod
+    async def _edge_allowed(*, product_id: int, size_id: int, edge_id: int) -> bool:
+        row = await (
+            ProductSizeEdge()
+            .find(
+                "product_id = :p AND pizza_size_id = :s AND pizza_edge_id = :e",
+                p=product_id, s=size_id, e=edge_id,
+            )
+            .fetch()
+        )
+        return row is not None
 
     @staticmethod
     async def _load_product(product_id: int) -> dict:
@@ -139,6 +167,7 @@ class Checkout:
 
         size = None
         half_product = None
+        edge = None
 
         if has_sizes:
             if not item.size_key:
@@ -153,6 +182,11 @@ class Checkout:
 
             base = product["base_price"]
             if item.half_product_id:
+                if not size["allow_half"]:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"tamanho {size['size_key']} não permite meio-a-meio",
+                    )
                 half = await self._load_product(item.half_product_id)
                 if half["category_id"] != product["category_id"]:
                     raise HTTPException(
@@ -165,10 +199,33 @@ class Checkout:
                 half_product = half
                 base = max(base, half["base_price"])
             unit_price = self._money(base * size["multiplier"])
+
+            if item.edge_id:
+                edge = await self._load_edge(item.edge_id)
+                allowed = await self._edge_allowed(
+                    product_id=product["id"], size_id=size["id"], edge_id=edge["id"]
+                )
+                if not allowed:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="borda não permitida para este sabor neste tamanho",
+                    )
+                if half_product:
+                    half_allowed = await self._edge_allowed(
+                        product_id=half_product["id"],
+                        size_id=size["id"],
+                        edge_id=edge["id"],
+                    )
+                    if not half_allowed:
+                        raise HTTPException(
+                            status_code=400,
+                            detail="borda não permitida para o segundo sabor",
+                        )
+                unit_price = self._money(unit_price + edge["extra_price"])
         else:
-            if item.size_key or item.half_product_id:
+            if item.size_key or item.half_product_id or item.edge_id:
                 raise HTTPException(
-                    status_code=400, detail="size/half not allowed for this product"
+                    status_code=400, detail="size/half/edge not allowed for this product"
                 )
             if product["unit_price"] is None:
                 raise HTTPException(
@@ -181,6 +238,7 @@ class Checkout:
             product=product,
             half_product=half_product,
             size=size,
+            edge=edge,
             qty=item.qty,
             unit_price=unit_price,
             subtotal=subtotal,
@@ -230,6 +288,10 @@ class Checkout:
             if p.half_product:
                 oi.half_product_id = p.half_product["id"]
                 oi.half_product_name = p.half_product["name"]
+            if p.edge:
+                oi.edge_id = p.edge["id"]
+                oi.edge_name = p.edge["name"]
+                oi.edge_extra_price = str(p.edge["extra_price"])
             oi.unit_price = str(p.unit_price)
             oi.qty = p.qty
             oi.subtotal = str(p.subtotal)

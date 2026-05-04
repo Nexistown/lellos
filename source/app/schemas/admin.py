@@ -71,3 +71,44 @@ class BusinessHoursReplace(BaseModel):
         if len(weekdays) != 7:
             raise ValueError("dias 0-6 obrigatórios e distintos")
         return self
+
+
+class PizzaSizeWrite(BaseModel):
+    size_key: str = Field(min_length=1, max_length=4, pattern=r"^[A-Za-z0-9]+$")
+    label: str = Field(min_length=2, max_length=20)
+    multiplier: Decimal = Field(gt=0, max_digits=4, decimal_places=2)
+    allow_half: bool = True
+    sort_order: int = Field(default=0, ge=0)
+
+
+class PizzaSizePatch(BaseModel):
+    size_key: str | None = Field(default=None, min_length=1, max_length=4, pattern=r"^[A-Za-z0-9]+$")
+    label: str | None = Field(default=None, min_length=2, max_length=20)
+    multiplier: Decimal | None = Field(default=None, gt=0, max_digits=4, decimal_places=2)
+    allow_half: bool | None = None
+    sort_order: int | None = Field(default=None, ge=0)
+
+
+class PizzaEdgeWrite(BaseModel):
+    slug: str = Field(min_length=2, max_length=40, pattern=r"^[a-z0-9-]+$")
+    name: str = Field(min_length=2, max_length=60)
+    extra_price: Decimal = Field(ge=0, max_digits=8, decimal_places=2)
+    sort_order: int = Field(default=0, ge=0)
+    active: bool = True
+
+
+class PizzaEdgePatch(BaseModel):
+    slug: str | None = Field(default=None, min_length=2, max_length=40, pattern=r"^[a-z0-9-]+$")
+    name: str | None = Field(default=None, min_length=2, max_length=60)
+    extra_price: Decimal | None = Field(default=None, ge=0, max_digits=8, decimal_places=2)
+    sort_order: int | None = Field(default=None, ge=0)
+    active: bool | None = None
+
+
+class ProductEdgeCombo(BaseModel):
+    size_id: int = Field(gt=0)
+    edge_id: int = Field(gt=0)
+
+
+class ProductEdgesReplace(BaseModel):
+    combos: list[ProductEdgeCombo] = Field(default_factory=list, max_length=200)

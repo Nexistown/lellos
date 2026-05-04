@@ -10,6 +10,8 @@ from source.app.admin.business_hours import BusinessHours
 from source.app.admin.categories import Categories
 from source.app.admin.dashboard import Dashboard
 from source.app.admin.orders import Orders
+from source.app.admin.pizza_edges import PizzaEdges, ProductEdges
+from source.app.admin.pizza_sizes import PizzaSizes
 from source.app.admin.products import ProductsAdmin
 from source.app.admin.report import Report
 from source.app.admin.settings import Settings
@@ -57,6 +59,9 @@ reports = Report()
 settings = Settings()
 business_hours = BusinessHours()
 admin_categories = Categories()
+admin_pizza_sizes = PizzaSizes()
+admin_pizza_edges = PizzaEdges()
+admin_product_edges = ProductEdges()
 
 app.add_api_route("/admin/login", login.show, methods=["GET"])
 app.add_api_route("/admin/login", login.login, methods=["POST"])
@@ -93,5 +98,18 @@ admin_router.add_api_route("/api/business-hours", business_hours.index, methods=
 admin_router.add_api_route("/api/business-hours", business_hours.update, methods=["PUT"])
 
 admin_router.add_api_route("/api/categories", admin_categories.index, methods=["GET"])
+
+admin_router.add_api_route("/api/pizza-sizes", admin_pizza_sizes.index, methods=["GET"])
+admin_router.add_api_route("/api/pizza-sizes", admin_pizza_sizes.store, methods=["POST"], status_code=201)
+admin_router.add_api_route("/api/pizza-sizes/{id}", admin_pizza_sizes.update, methods=["PATCH"])
+admin_router.add_api_route("/api/pizza-sizes/{id}", admin_pizza_sizes.destroy, methods=["DELETE"], status_code=204)
+
+admin_router.add_api_route("/api/pizza-edges", admin_pizza_edges.index, methods=["GET"])
+admin_router.add_api_route("/api/pizza-edges", admin_pizza_edges.store, methods=["POST"], status_code=201)
+admin_router.add_api_route("/api/pizza-edges/{id}", admin_pizza_edges.update, methods=["PATCH"])
+admin_router.add_api_route("/api/pizza-edges/{id}", admin_pizza_edges.destroy, methods=["DELETE"], status_code=204)
+
+admin_router.add_api_route("/api/products/{id}/edges", admin_product_edges.index, methods=["GET"])
+admin_router.add_api_route("/api/products/{id}/edges", admin_product_edges.replace, methods=["PUT"])
 
 app.include_router(admin_router, prefix="/admin")

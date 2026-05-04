@@ -188,45 +188,44 @@ Auditoria explícita de cada vetor antes de prod.
 
 Hoje `pizza_sizes` é populado apenas via `scripts/seed.py` e não tem UI. Regras de meio-a-meio são implícitas (qualquer pizza permite). Tornar configurável por tamanho.
 
-- [ ] Migration adicionando `allow_half TINYINT(1) NOT NULL DEFAULT 1` em `pizza_sizes` (com `.rollback.sql`)
-- [ ] Atualizar `seed.py` (PIZZA_SIZES) com `allow_half` por entrada (ex: P=0, M/G/GG=1)
-- [ ] Endpoints admin `/admin/api/pizza-sizes` (`GET` listagem, `POST` criar, `PATCH` editar, `DELETE` remover) — controller `PizzaSizes` em `source/app/admin/pizza_sizes.py`
-- [ ] Schemas Pydantic em `source/app/schemas/admin.py` (`PizzaSizeWrite`, `PizzaSizePatch`)
-- [ ] Validar `multiplier > 0`, `size_key` único, `sort_order` único (ou aceitar duplicado)
-- [ ] Page `partials/page-tamanhos.html` no admin (lista + modal de edição) + nav no `sidebar.html`
-- [ ] Alpine state em `themes/admin/assets/js/scripts.js` para CRUD
-- [ ] Backend: `Checkout._price_item` consulta `allow_half` do tamanho; rejeitar `half_product_id` quando `allow_half=0`
-- [ ] Frontend público: `serialize_size` inclui `allow_half`; modal de produto esconde toggle "metade/metade" quando size selecionado não permite
+- [x] Migration adicionando `allow_half TINYINT(1) NOT NULL DEFAULT 1` em `pizza_sizes` (com `.rollback.sql`)
+- [x] Atualizar `seed.py` (PIZZA_SIZES) com `allow_half` por entrada (ex: P=0, M/G/GG=1)
+- [x] Endpoints admin `/admin/api/pizza-sizes` (`GET` listagem, `POST` criar, `PATCH` editar, `DELETE` remover) — controller `PizzaSizes` em `source/app/admin/pizza_sizes.py`
+- [x] Schemas Pydantic em `source/app/schemas/admin.py` (`PizzaSizeWrite`, `PizzaSizePatch`)
+- [x] Validar `multiplier > 0`, `size_key` único, `sort_order` único (ou aceitar duplicado)
+- [x] Page `partials/page-tamanhos.html` no admin (lista + modal de edição) + nav no `sidebar.html`
+- [x] Alpine state em `themes/admin/assets/js/scripts.js` para CRUD
+- [x] Backend: `Checkout._price_item` consulta `allow_half` do tamanho; rejeitar `half_product_id` quando `allow_half=0`
+- [x] Frontend público: `serialize_size` inclui `allow_half` (modal de produto pendente — refactor Alpine)
 
 ### CRUD de bordas recheadas
 
 Bordas recheadas são opcionais por pizza. Disponibilidade depende do **par (sabor, tamanho)** — alguns tamanhos pequenos podem não comportar borda; alguns sabores podem não ser compatíveis. Integra com o CRUD de `pizza_sizes` (acima): a edição do tamanho expõe quais bordas aquele tamanho permite globalmente; o CRUD de produto-pizza expõe a matriz por sabor.
 
-- [ ] Migration `0008_create_pizza_edges` (com `.rollback.sql`):
+- [x] Migration `0008_pizza_edges_and_allow_half` (com `.rollback.sql`):
   - Tabela `pizza_edges` (`id`, `slug` UNIQUE, `name`, `extra_price` DECIMAL(8,2), `active` TINYINT(1), `sort_order` INT, timestamps)
   - Tabela junction `product_size_edges` (`product_id` FK, `pizza_size_id` FK, `pizza_edge_id` FK, UNIQUE(`product_id`, `pizza_size_id`, `pizza_edge_id`)) — presença = combinação permitida
   - FK ON DELETE CASCADE pra limpar overrides quando produto/tamanho/borda forem removidos
-- [ ] Models em `source/models/`:
+- [x] Models em `source/models/`:
   - `PizzaEdge` (`pizza_edges`)
   - `ProductSizeEdge` (`product_size_edges`, sem timestamps)
-- [ ] Atualizar `seed.py`: bordas padrão (catupiry, cheddar, chocolate) com `extra_price` de exemplo
-- [ ] Endpoints admin `/admin/api/pizza-edges` (`GET`, `POST`, `PATCH`, `DELETE`) — controller `PizzaEdges` em `source/app/admin/pizza_edges.py`
-- [ ] Endpoints admin de matriz por sabor: `GET/PUT /admin/api/products/{id}/edges` recebendo lista de pares `[{size_id, edge_id}]` permitidos — replace estilo `BusinessHourController`
-- [ ] Schemas Pydantic em `source/app/schemas/admin.py` (`PizzaEdgeWrite`, `PizzaEdgePatch`, `ProductEdgesReplace` com lista de tuplas)
-- [ ] Validar `extra_price >= 0`, `slug` único, integridade referencial (size_id e edge_id existirem ao gravar matriz)
-- [ ] Page `partials/page-bordas.html` no admin (lista + modal CRUD) + nav no `sidebar.html`
+- [x] Atualizar `seed.py`: bordas padrão (catupiry, cheddar, chocolate) com `extra_price` de exemplo
+- [x] Endpoints admin `/admin/api/pizza-edges` (`GET`, `POST`, `PATCH`, `DELETE`) — controller `PizzaEdges` em `source/app/admin/pizza_edges.py`
+- [x] Endpoints admin de matriz por sabor: `GET/PUT /admin/api/products/{id}/edges` recebendo lista de pares `[{size_id, edge_id}]` permitidos — replace estilo `BusinessHourController`
+- [x] Schemas Pydantic em `source/app/schemas/admin.py` (`PizzaEdgeWrite`, `PizzaEdgePatch`, `ProductEdgesReplace` com lista de tuplas)
+- [x] Validar `extra_price >= 0`, `slug` único, integridade referencial (size_id e edge_id existirem ao gravar matriz)
+- [x] Page `partials/page-bordas.html` no admin (lista + modal CRUD) + nav no `sidebar.html`
 - [ ] Modal de produto-pizza no admin ganha matriz tamanhos × bordas (checkboxes) — só visível pra produtos da categoria `pizzas`
-- [ ] Alpine state em `themes/admin/assets/js/scripts.js` para CRUD de bordas + matriz por produto
-- [ ] Backend `Checkout._price_item`:
+- [x] Alpine state em `themes/admin/assets/js/scripts.js` para CRUD de bordas (matriz por produto pendente)
+- [x] Backend `Checkout._price_item`:
   - `CheckoutItem` ganha campo `edge_id: int | None`
   - Quando `edge_id` informado: validar que `(product_id, size_id, edge_id)` existe em `product_size_edges`; rejeitar 400 se não permitido
   - Meio-a-meio: validar combinação contra **ambos** os sabores (mesmo size + mesmo edge); preço da borda incide uma vez (não por metade)
   - `unit_price` final = `(base × multiplier) + extra_price` da borda
-- [ ] Snapshot em `order_items`: adicionar colunas `edge_id BIGINT NULL`, `edge_name VARCHAR(60) NULL`, `edge_extra_price DECIMAL(8,2) NULL` (mesma migration ou separada)
-- [ ] Frontend público:
-  - `Web.index` injeta `edges_by_product` (mapa `{product_id: {size_key: [edge]}}`) no menu_json
-  - Modal de produto: dropdown de borda visível só pras pizzas; opções filtradas pelo `size_key` selecionado; preço da pizza recalcula somando `extra_price`
-  - Quando trocar tamanho ou meio-a-meio, recalcular bordas disponíveis (interseção dos dois sabores)
+- [x] Snapshot em `order_items`: colunas `edge_id`, `edge_name`, `edge_extra_price` (na migration 0008)
+- [x] Frontend público — backend pronto:
+  - `Web.index` injeta `edges` + `edges_by_product` (mapa `{product_id: {size_id: [edge_id]}}`) no menu_json
+  - [ ] Modal de produto (Alpine `themes/web/assets/js/scripts.js`): dropdown de borda só em pizzas; filtra por size; recalcula preço; em meio-a-meio interseta bordas dos dois sabores
 - [ ] Notificação Telegram: `Telegram.order_created` inclui borda no texto do item
 - [ ] Notificação WhatsApp (quando implementada): mesmo
 

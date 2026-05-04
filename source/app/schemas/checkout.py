@@ -19,6 +19,7 @@ class CheckoutItem(BaseModel):
     qty: int = Field(gt=0, le=99)
     size_key: str | None = Field(default=None, max_length=4)
     half_product_id: int | None = Field(default=None, gt=0)
+    edge_id: int | None = Field(default=None, gt=0)
 
 
 class CheckoutPayload(BaseModel):

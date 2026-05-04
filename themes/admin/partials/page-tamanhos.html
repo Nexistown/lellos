@@ -1,0 +1,86 @@
+<div x-show="page === 'tamanhos'">
+  <div class="card">
+    <div class="card-header">
+      <h3 style="margin:0;font-size:14px;color:var(--muted);">
+        Tamanhos disponíveis para produtos da categoria <strong>pizzas</strong>.
+      </h3>
+      <button class="btn btn-primary" @click="openNewSize()">
+        <i class="ph ph-plus"></i> Novo Tamanho
+      </button>
+    </div>
+
+    <div>
+      <div style="padding:16px 20px;color:var(--muted);font-size:13px;" x-show="loading.sizes">Carregando…</div>
+      <template x-for="s in pizzaSizes" :key="s.id">
+        <div class="product-row">
+          <div class="product-info">
+            <div class="product-name">
+              <span x-text="s.size_key"></span>
+              <span style="color:var(--muted);font-weight:500;font-size:13px;margin-left:8px;" x-text="s.label"></span>
+            </div>
+            <div class="product-meta">
+              Multiplicador: <span class="fw-bold" x-text="s.multiplier.toFixed(2).replace('.', ',')"></span> ·
+              <span x-show="s.allow_half" class="tag" style="background:#DCFCE7;color:#166534;">
+                <i class="ph ph-circle-half"></i> Permite meio-a-meio
+              </span>
+              <span x-show="!s.allow_half" class="tag">
+                <i class="ph ph-x-circle"></i> Sem meio-a-meio
+              </span>
+            </div>
+          </div>
+          <div class="product-actions">
+            <button class="btn btn-ghost btn-sm" @click="openEditSize(s)"><i class="ph ph-pencil"></i> Editar</button>
+            <button class="btn btn-danger btn-sm" @click="deleteSize(s)"><i class="ph ph-trash"></i></button>
+          </div>
+        </div>
+      </template>
+      <div style="padding:20px;text-align:center;color:var(--muted);font-size:14px;" x-show="!loading.sizes && pizzaSizes.length === 0">
+        Nenhum tamanho cadastrado.
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-overlay" x-show="sizeModal" @click.self="sizeModal = false" style="display:none;" x-transition>
+    <div class="modal" style="max-width:480px;">
+      <div class="modal-header">
+        <h3 x-text="editingSize.id ? 'Editar tamanho' : 'Novo tamanho'"></h3>
+        <button @click="sizeModal = false"><i class="ph ph-x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Sigla</label>
+            <input class="form-input" type="text" maxlength="4" x-model="editingSize.size_key" placeholder="P, M, G, GG…" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Multiplicador</label>
+            <input class="form-input" type="number" step="0.01" min="0.01" x-model="editingSize.multiplier" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Descrição</label>
+          <input class="form-input" type="text" maxlength="20" x-model="editingSize.label" placeholder="Pequena (4 fatias)" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Ordem</label>
+            <input class="form-input" type="number" min="0" x-model="editingSize.sort_order" />
+          </div>
+          <div class="form-group" style="display:flex;align-items:center;gap:10px;padding-top:24px;">
+            <button type="button" class="toggle" :class="editingSize.allow_half ? 'on' : ''"
+                    @click="editingSize.allow_half = !editingSize.allow_half"></button>
+            <span style="font-size:13px;">Permite meio-a-meio</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" @click="sizeModal = false">Cancelar</button>
+        <button class="btn btn-primary" :disabled="saving.size" @click="saveSize()">
+          <i class="ph ph-floppy-disk"></i>
+          <span x-text="saving.size ? 'Salvando…' : 'Salvar'"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -104,7 +104,9 @@ def mask_phone(digits: str) -> str:
 
 def serialize_size(row) -> dict:
     return {
+        "id": int(row.id),
         "key": row.size_key.lower(),
         "label": row.label,
         "multiplier": transform_to_float(row.multiplier),
+        "allow_half": bool(int(getattr(row, "allow_half", 1) or 0)),
     }

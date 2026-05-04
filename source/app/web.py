@@ -16,8 +16,10 @@ from source.core.controller import Controller
 from source.models.category import Category
 from source.models.customer import Customer
 from source.models.order import Order
+from source.models.pizza_edge import PizzaEdge
 from source.models.pizza_size import PizzaSize
 from source.models.product import Product
+from source.models.product_size_edge import ProductSizeEdge
 from source.models.setting import Setting
 from source.support.checkout import Checkout
 from source.support.mercadopago import MercadoPago, MercadoPagoError
@@ -55,7 +57,30 @@ class Web(Controller):
                 bucket["sizes"] = serialized_sizes
             menu[slug] = bucket
 
-        menu = {"categories": menu, "image_palettes": IMAGE_PALETTES}
+        edges = await PizzaEdge().find("active = 1").order("sort_order ASC, id ASC").fetch(all=True)
+        edges_serialized = [
+            {
+                "id": int(e.id),
+                "slug": e.slug,
+                "name": e.name,
+                "extra_price": transform_to_float(e.extra_price),
+            }
+            for e in edges
+        ]
+        pse_rows = await ProductSizeEdge().fetch(all=True)
+        edges_by_product: dict[str, dict[int, list[int]]] = {}
+        for row in pse_rows:
+            pid = str(int(row.product_id))
+            sid = int(row.pizza_size_id)
+            eid = int(row.pizza_edge_id)
+            edges_by_product.setdefault(pid, {}).setdefault(sid, []).append(eid)
+
+        menu = {
+            "categories": menu,
+            "image_palettes": IMAGE_PALETTES,
+            "edges": edges_serialized,
+            "edges_by_product": edges_by_product,
+        }
 
         store_status = await StoreStatus.current()
 

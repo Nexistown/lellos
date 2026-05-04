@@ -13,6 +13,7 @@ from datalayer.connection import Connection
 
 from scripts.create_admin import main as create_admin
 from source.models.category import Category
+from source.models.pizza_edge import PizzaEdge
 from source.models.pizza_size import PizzaSize
 
 
@@ -24,10 +25,16 @@ CATEGORIES = [
 ]
 
 PIZZA_SIZES = [
-    {"size_key": "P", "label": "Pequena (4 fatias)", "multiplier": "1.00", "sort_order": 1},
-    {"size_key": "M", "label": "Média (6 fatias)", "multiplier": "1.40", "sort_order": 2},
-    {"size_key": "G", "label": "Grande (8 fatias)", "multiplier": "1.80", "sort_order": 3},
-    {"size_key": "GG", "label": "Família (12 fatias)", "multiplier": "2.20", "sort_order": 4},
+    {"size_key": "P",  "label": "Pequena (4 fatias)",   "multiplier": "1.00", "allow_half": 0, "sort_order": 1},
+    {"size_key": "M",  "label": "Média (6 fatias)",     "multiplier": "1.40", "allow_half": 1, "sort_order": 2},
+    {"size_key": "G",  "label": "Grande (8 fatias)",    "multiplier": "1.80", "allow_half": 1, "sort_order": 3},
+    {"size_key": "GG", "label": "Família (12 fatias)",  "multiplier": "2.20", "allow_half": 1, "sort_order": 4},
+]
+
+PIZZA_EDGES = [
+    {"slug": "catupiry",  "name": "Catupiry",  "extra_price": "8.00",  "sort_order": 1},
+    {"slug": "cheddar",   "name": "Cheddar",   "extra_price": "8.00",  "sort_order": 2},
+    {"slug": "chocolate", "name": "Chocolate", "extra_price": "10.00", "sort_order": 3},
 ]
 
 SETTINGS = [
@@ -61,13 +68,23 @@ async def seed_categories() -> None:
 async def seed_pizza_sizes() -> None:
     for entry in PIZZA_SIZES:
         existing = await PizzaSize().find("size_key = :k", k=entry["size_key"]).fetch()
+        target = existing if existing else _no_timestamps(PizzaSize())
+        for k, v in entry.items():
+            setattr(target, k, v)
+        await target.save()
+    print(f"pizza_sizes: {len(PIZZA_SIZES)} garantidos")
+
+
+async def seed_pizza_edges() -> None:
+    for entry in PIZZA_EDGES:
+        existing = await PizzaEdge().find("slug = :s", s=entry["slug"]).fetch()
         if existing:
             continue
-        size = _no_timestamps(PizzaSize())
+        edge = PizzaEdge()
         for k, v in entry.items():
-            setattr(size, k, v)
-        await size.save()
-    print(f"pizza_sizes: {len(PIZZA_SIZES)} garantidos")
+            setattr(edge, k, v)
+        await edge.save()
+    print(f"pizza_edges: {len(PIZZA_EDGES)} garantidos")
 
 
 async def seed_settings() -> None:
@@ -86,6 +103,7 @@ async def main() -> int:
     await create_admin()
     await seed_categories()
     await seed_pizza_sizes()
+    await seed_pizza_edges()
     await seed_settings()
     return 0
 
