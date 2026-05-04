@@ -266,22 +266,14 @@ async def admin_user(db):
 
 
 @pytest.fixture
-def client(db):
-    """FastAPI TestClient com DB limpo."""
-    from fastapi.testclient import TestClient
-
+async def client(db):
+    """httpx.AsyncClient + ASGITransport — mesmo loop da fixture (evita
+    cross-loop entre BlockingPortal do TestClient e pool asyncmy)."""
+    import httpx
     from main import app
 
-    with TestClient(app) as c:
-        yield c
-
-
-@pytest.fixture
-def client_no_db():
-    """Cliente sem dependência de DB (usa app real, mas testes não persistem)."""
-    from fastapi.testclient import TestClient
-
-    from main import app
-
-    with TestClient(app) as c:
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(
+        transport=transport, base_url="http://test", follow_redirects=False
+    ) as c:
         yield c
