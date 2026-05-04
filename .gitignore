@@ -65,3 +65,7 @@ Thumbs.db
 .claude/
 .neuralmemory/
 .serena/
+
+# Uploads (runtime)
+storage/images/*
+!storage/images/.gitkeep
