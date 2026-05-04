@@ -31,7 +31,7 @@ async def authed_client(client, admin_user):
     return client, csrf
 
 
-def test_list_empty(authed_client, seed_baseline):
+async def test_list_empty(authed_client, seed_baseline):
     client, _ = authed_client
     resp = client.get("/admin/api/products")
     assert resp.status_code == 200

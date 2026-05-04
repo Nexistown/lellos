@@ -170,8 +170,9 @@ async def seed_baseline(db):
         cat.icon = icon
         cat.sort_order = sort
         cat.active = 1
-        saved = await cat.save()
-        cat_ids[slug] = saved.id
+        await cat.save()
+        row = await Category().find("slug = :s", s=slug).fetch()
+        cat_ids[slug] = int(row.id)
 
     sizes = [
         ("P", "Pequena", "1.00", 1),

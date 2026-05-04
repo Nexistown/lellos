@@ -38,7 +38,7 @@ async def test_login_wrong_password(client, admin_user):
     assert "admin_session" not in resp.cookies
 
 
-def test_login_invalid_email_redirects(client, seed_baseline):
+async def test_login_invalid_email_redirects(client, seed_baseline):
     show = client.get("/admin/login")
     csrf = CSRF_RE.search(show.text).group(1)
     resp = client.post(
@@ -50,7 +50,7 @@ def test_login_invalid_email_redirects(client, seed_baseline):
     assert resp.headers["location"] == "/admin/login"
 
 
-def test_login_missing_csrf_blocks(client, seed_baseline):
+async def test_login_missing_csrf_blocks(client, seed_baseline):
     resp = client.post(
         "/admin/login",
         data={"email": "x@y.com", "password": "Senha@Forte1"},
@@ -59,7 +59,7 @@ def test_login_missing_csrf_blocks(client, seed_baseline):
     assert resp.status_code == 403
 
 
-def test_admin_without_session_redirects(client, seed_baseline):
+async def test_admin_without_session_redirects(client, seed_baseline):
     resp = client.get("/admin", follow_redirects=False)
     assert resp.status_code == 303
     assert resp.headers["location"] == "/admin/login"

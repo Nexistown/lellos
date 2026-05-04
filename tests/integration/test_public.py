@@ -5,13 +5,13 @@ import pytest
 pytestmark = pytest.mark.integration
 
 
-def test_index_renders(client, seed_baseline):
+async def test_index_renders(client, seed_baseline):
     resp = client.get("/")
     assert resp.status_code == 200
     assert "text/html" in resp.headers["content-type"]
 
 
-def test_products_empty(client, seed_baseline):
+async def test_products_empty(client, seed_baseline):
     resp = client.get("/api/products")
     assert resp.status_code == 200
     assert resp.json() == []
@@ -38,6 +38,6 @@ async def test_products_filter_by_category(client, make_product):
     assert items[0]["name"] == "Carne"
 
 
-def test_products_invalid_category(client, seed_baseline):
+async def test_products_invalid_category(client, seed_baseline):
     resp = client.get("/api/products", params={"category": "fantasma"})
     assert resp.status_code == 404

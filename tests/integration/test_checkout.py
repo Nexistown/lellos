@@ -87,7 +87,7 @@ async def test_checkout_invalid_product(client, seed_baseline):
     assert resp.status_code == 400
 
 
-def test_checkout_invalid_payload_422(client, seed_baseline):
+async def test_checkout_invalid_payload_422(client, seed_baseline):
     resp = client.post(
         "/checkout",
         json={"customer": {"name": "x", "phone": "1"}, "items": []},

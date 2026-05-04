@@ -105,7 +105,7 @@ async def test_webhook_idempotent(client, seed_baseline, patch_mp):
     assert len(payments) == 1
 
 
-def test_webhook_no_payment_id_ignored(client, seed_baseline):
+async def test_webhook_no_payment_id_ignored(client, seed_baseline):
     resp = client.post("/webhook/mercadopago", json={"type": "test"})
     assert resp.status_code == 200
     assert "ignored" in resp.json()
@@ -130,11 +130,15 @@ async def test_webhook_unknown_order_ignored(client, seed_baseline, patch_mp):
 
 async def test_webhook_signature_invalid(client, seed_baseline, patch_mp):
     """Quando mp_webhook_secret está configurado, assinatura inválida bloqueia."""
-    from source.models.setting import Setting
+    from datalayer.connection import Connection
 
-    s = await Setting().find("key_name = :k", k="mp_webhook_secret").fetch()
-    s.value = "topsecret"
-    await s.save()
+    driver = await Connection.driver()
+    grammar = Connection.grammar()
+    sql, params = grammar.translate(
+        "UPDATE settings SET value = :v WHERE key_name = :k",
+        {"k": "mp_webhook_secret", "v": "topsecret"},
+    )
+    await driver.execute(sql, params)
 
     patch_mp({"status": "approved", "external_reference": "1"})
     resp = client.post(
