@@ -82,7 +82,7 @@ def _prepare_test_db():
     from yoyo import get_backend, read_migrations
 
     url = (
-        f"mysql+pymysql://{user}:{os.environ['DATA_LAYER_PASSWORD']}@"
+        f"mysql://{user}:{os.environ['DATA_LAYER_PASSWORD']}@"
         f"{os.environ['DATA_LAYER_HOST']}:{os.environ['DATA_LAYER_PORT']}/{db_name}"
     )
     backend = get_backend(url)
