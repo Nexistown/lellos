@@ -68,7 +68,8 @@ async def seed_categories() -> None:
 async def seed_pizza_sizes() -> None:
     for entry in PIZZA_SIZES:
         existing = await PizzaSize().find("size_key = :k", k=entry["size_key"]).fetch()
-        target = existing if existing else _no_timestamps(PizzaSize())
+        target = existing if existing else PizzaSize()
+        target._timestamps = False
         for k, v in entry.items():
             setattr(target, k, v)
         await target.save()
