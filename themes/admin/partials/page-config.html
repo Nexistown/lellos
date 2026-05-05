@@ -105,14 +105,20 @@
             </span>
           </label>
           <div style="position:relative;">
-            <input class="form-input"
+            <input class="form-input secret-input"
+                   :class="secretsShow[key] ? '' : 'is-masked'"
                    :id="'secret-' + key"
                    :name="key"
-                   :type="secretsShow[key] ? 'text' : 'password'"
+                   type="text"
                    x-model="secretsInput[key]"
                    placeholder="Cole o valor aqui"
                    autocomplete="off"
+                   autocorrect="off"
+                   autocapitalize="off"
                    spellcheck="false"
+                   data-1p-ignore="true"
+                   data-lpignore="true"
+                   data-form-type="other"
                    style="padding-right:84px;" />
             <button type="button"
                     @click="secretsShow[key] = !secretsShow[key]"
