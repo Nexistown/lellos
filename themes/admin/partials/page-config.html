@@ -93,33 +93,38 @@
       Tokens sensíveis. Use o botão "Mostrar" para revelar o valor atual.
     </p>
 
-    <template x-for="key in integrationKeys" :key="key">
-      <div class="form-group" style="margin-bottom:14px;">
-        <label class="form-label" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-          <span x-text="integrationLabels[key]"></span>
-          <span style="font-size:11px;font-weight:500;display:inline-flex;align-items:center;gap:4px;"
-                :style="secretsConfigured[key] ? 'color:var(--green);' : 'color:var(--muted);'">
-            <i class="ph" :class="secretsConfigured[key] ? 'ph-check-circle' : 'ph-circle-dashed'" style="font-size:14px;line-height:1;"></i>
-            <span x-text="secretsConfigured[key] ? 'Configurado' : 'Não configurado'"></span>
-          </span>
-        </label>
-        <div style="position:relative;">
-          <input class="form-input"
-                 :type="secretsShow[key] ? 'text' : 'password'"
-                 x-model="secretsInput[key]"
-                 placeholder="Cole o valor aqui"
-                 autocomplete="off"
-                 style="padding-right:84px;" />
-          <button type="button"
-                  @click="secretsShow[key] = !secretsShow[key]"
-                  class="btn-show-secret"
-                  :title="secretsShow[key] ? 'Ocultar' : 'Mostrar'">
-            <i class="ph" :class="secretsShow[key] ? 'ph-eye-slash' : 'ph-eye'"></i>
-            <span x-text="secretsShow[key] ? 'Ocultar' : 'Mostrar'"></span>
-          </button>
+    <form autocomplete="off" @submit.prevent>
+      <template x-for="key in integrationKeys" :key="key">
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label" :for="'secret-' + key" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span x-text="integrationLabels[key]"></span>
+            <span style="font-size:11px;font-weight:500;display:inline-flex;align-items:center;gap:4px;"
+                  :style="secretsConfigured[key] ? 'color:var(--green);' : 'color:var(--muted);'">
+              <i class="ph" :class="secretsConfigured[key] ? 'ph-check-circle' : 'ph-circle-dashed'" style="font-size:14px;line-height:1;"></i>
+              <span x-text="secretsConfigured[key] ? 'Configurado' : 'Não configurado'"></span>
+            </span>
+          </label>
+          <div style="position:relative;">
+            <input class="form-input"
+                   :id="'secret-' + key"
+                   :name="key"
+                   :type="secretsShow[key] ? 'text' : 'password'"
+                   x-model="secretsInput[key]"
+                   placeholder="Cole o valor aqui"
+                   autocomplete="off"
+                   spellcheck="false"
+                   style="padding-right:84px;" />
+            <button type="button"
+                    @click="secretsShow[key] = !secretsShow[key]"
+                    class="btn-show-secret"
+                    :title="secretsShow[key] ? 'Ocultar' : 'Mostrar'">
+              <i class="ph" :class="secretsShow[key] ? 'ph-eye-slash' : 'ph-eye'"></i>
+              <span x-text="secretsShow[key] ? 'Ocultar' : 'Mostrar'"></span>
+            </button>
+          </div>
         </div>
-      </div>
-    </template>
+      </template>
+    </form>
   </div>
 
   <button class="btn btn-primary" style="padding:12px 28px;font-size:15px;"
