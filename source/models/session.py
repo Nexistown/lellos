@@ -19,4 +19,8 @@ class Session(DataLayer):
         return self
 
     async def find_by_session_id(self, session_id: str):
-        return await self.find("session_id = :sid", sid=session_id).fetch()
+        return await self.find(
+            "session_id = :sid AND expires_at > :now",
+            sid=session_id,
+            now=datetime.datetime.now(),
+        ).fetch()

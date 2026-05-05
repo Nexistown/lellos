@@ -69,7 +69,9 @@ def transform_to_float(value) -> float:
         return 0.0
 
 
-def serialize_product(row: dict, with_base_price: bool) -> dict:
+def serialize_product(row, with_base_price: bool) -> dict:
+    if hasattr(row, "_data"):
+        row = row._data
     item = {
         "id": str(row["id"]),
         "name": row["name"],

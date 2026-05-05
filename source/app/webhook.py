@@ -151,6 +151,7 @@ class Webhook(Controller):
         )
         raw_json = json.dumps(raw, default=str)
         if existing is not None:
+            existing._timestamps = False
             existing.status = status
             existing.amount = str(amount)
             existing.paid_at = paid_at
