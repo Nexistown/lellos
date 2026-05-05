@@ -111,10 +111,10 @@ class Orders(Controller):
         ]
         return {
             "items": items,
-            "page": paginator._page,
+            "page": paginator.page(),
             "page_size": page_size,
             "total": total,
-            "total_pages": paginator._pages,
+            "total_pages": paginator.pages(),
         }
 
     async def show(self, request: Request, id: int):

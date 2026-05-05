@@ -108,7 +108,7 @@ function admin() {
     pendingImageFile: null,
     orderFilter: 'todos',
     orderSearch: '',
-    ordersPagination: { page: 1, page_size: 20, total: 0, total_pages: 0 },
+    ordersPagination: { page: 1, page_size: 10, total: 0, total_pages: 0 },
     productCategory: 'todos',
     productSearch: '',
 
