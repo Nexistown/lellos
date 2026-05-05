@@ -33,7 +33,9 @@ async def test_list_empty(authed_client, seed_baseline):
     client, _ = authed_client
     resp = await client.get("/admin/api/products")
     assert resp.status_code == 200
-    assert resp.json() == []
+    body = resp.json()
+    assert body["items"] == []
+    assert body["total"] == 0
 
 
 async def test_create_product(authed_client, seed_baseline):
@@ -126,6 +128,7 @@ async def test_filter_by_search(authed_client, make_product):
     await make_product(name="Pepsi 2L", unit_price="9.00")
     resp = await client.get("/admin/api/products", params={"q": "Coca"})
     assert resp.status_code == 200
-    items = resp.json()
+    body = resp.json()
+    items = body["items"]
     assert len(items) == 1
     assert items[0]["name"] == "Coca 2L"

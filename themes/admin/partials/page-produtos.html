@@ -51,5 +51,44 @@
         Nenhum produto encontrado.
       </div>
     </div>
+
+    <div class="paginator" x-show="productsPagination.total > 0">
+      <div class="paginator-info">
+        <span x-text="productsPagination.total"></span>
+        <span x-text="productsPagination.total === 1 ? 'produto' : 'produtos'"></span>
+        <span class="paginator-sep">·</span>
+        Página <span x-text="productsPagination.page"></span> de <span x-text="productsPagination.total_pages"></span>
+        <span class="paginator-sep">·</span>
+        <label class="paginator-page-size">
+          <select x-model.number="productsPagination.page_size">
+            <template x-for="n in [10, 20, 50, 100]" :key="n">
+              <option :value="n" x-text="n"></option>
+            </template>
+          </select>
+          <span>por página</span>
+        </label>
+      </div>
+      <nav class="paginator-nav" x-show="productsPagination.total_pages > 1">
+        <button class="paginator-btn"
+                :disabled="productsPagination.page <= 1"
+                @click="goToProductsPage(productsPagination.page - 1)"
+                title="Página anterior">
+          <i class="ph ph-caret-left"></i>
+        </button>
+        <template x-for="p in productsPageNumbers" :key="p + '-' + productsPagination.page">
+          <button class="paginator-btn"
+                  :class="p === productsPagination.page ? 'active' : ''"
+                  :disabled="p === '…'"
+                  @click="typeof p === 'number' && goToProductsPage(p)"
+                  x-text="p"></button>
+        </template>
+        <button class="paginator-btn"
+                :disabled="productsPagination.page >= productsPagination.total_pages"
+                @click="goToProductsPage(productsPagination.page + 1)"
+                title="Próxima página">
+          <i class="ph ph-caret-right"></i>
+        </button>
+      </nav>
+    </div>
   </div>
 </div>

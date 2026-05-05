@@ -1,3 +1,4 @@
+from coffeecode_paginator import Paginator
 from fastapi import File, HTTPException, Request, UploadFile
 
 from source.app.schemas.admin import AdminProductPatch, AdminProductWrite
@@ -32,7 +33,12 @@ class ProductsAdmin(Controller):
             category: str | None = None,
             q: str | None = None,
             active: str = "all",
+            page: int = 1,
+            page_size: int = 20,
     ):
+        page = max(1, page)
+        page_size = max(1, min(page_size, 200))
+
         categories = await Category().fetch(all=True)
         category_index = {c["id"]: {"slug": c["slug"], "label": c["label"]} for c in categories}
 
@@ -40,7 +46,7 @@ class ProductsAdmin(Controller):
         if category:
             match = next((c for c in categories if c["slug"] == category), None)
             if match is None:
-                return []
+                return {"items": [], "page": 1, "page_size": page_size, "total": 0, "total_pages": 0}
             category_id_filter = match["id"]
 
         clauses: list[str] = []
@@ -56,20 +62,41 @@ class ProductsAdmin(Controller):
         elif active == "false":
             clauses.append("active = 0")
 
-        query = Product()
-        if clauses:
-            query = query.find(" AND ".join(clauses), **params)
-        products = await query.order("id ASC").fetch(all=True)
+        condition = " AND ".join(clauses) if clauses else None
+        count_query = Product()
+        if condition:
+            count_query = count_query.find(condition, **params)
+        total = await count_query.count()
 
-        results = []
+        paginator = Paginator()
+        paginator.pager(rows=total, limit=page_size, page=page)
+
+        list_query = Product()
+        if condition:
+            list_query = list_query.find(condition, **params)
+        products = await (
+            list_query
+            .order("id ASC")
+            .limit(paginator.limit())
+            .offset(paginator.offset())
+            .fetch(all=True)
+        )
+
+        items = []
         for product in products:
             cat = category_index.get(product.category_id, {})
-            results.append({
+            items.append({
                 **self._serialize(product),
                 "category_slug": cat.get("slug"),
                 "category_label": cat.get("label"),
             })
-        return results
+        return {
+            "items": items,
+            "page": paginator.page(),
+            "page_size": page_size,
+            "total": total,
+            "total_pages": paginator.pages(),
+        }
 
     async def store(self, request: Request, payload: AdminProductWrite):
         category = await Category().find_by_id(payload.category_id)

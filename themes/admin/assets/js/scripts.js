@@ -111,6 +111,7 @@ function admin() {
     ordersPagination: { page: 1, page_size: 10, total: 0, total_pages: 0 },
     productCategory: 'todos',
     productSearch: '',
+    productsPagination: { page: 1, page_size: 20, total: 0, total_pages: 0 },
 
     orderFilters: [
       { key: 'todos',      label: 'Todos', icon: 'ph-list' },
@@ -148,18 +149,29 @@ function admin() {
       // Filtragem agora server-side; retorna a página corrente.
       return this.orders;
     },
+    recentOrders: [],
     get filteredProducts() {
-      let list = this.productsList;
-      if (this.productCategory !== 'todos') {
-        list = list.filter(p => p.category_slug === this.productCategory);
-      }
-      if (this.productSearch) {
-        const q = this.productSearch.toLowerCase();
-        list = list.filter(p => (p.name || '').toLowerCase().includes(q));
-      }
-      return list;
+      // Filtragem agora server-side; retorna a página corrente.
+      return this.productsList;
     },
-    get recentOrders() { return this.orders.slice(0, 6); },
+    get productsPageNumbers() {
+      const total = this.productsPagination.total_pages || 1;
+      const cur = this.productsPagination.page;
+      const range = 2;
+      const out = [];
+      const lo = Math.max(1, cur - range);
+      const hi = Math.min(total, cur + range);
+      if (lo > 1) { out.push(1); if (lo > 2) out.push('…'); }
+      for (let i = lo; i <= hi; i++) out.push(i);
+      if (hi < total) { if (hi < total - 1) out.push('…'); out.push(total); }
+      return out;
+    },
+    goToProductsPage(page) {
+      const p = Math.max(1, Math.min(page, this.productsPagination.total_pages || 1));
+      if (p === this.productsPagination.page) return;
+      this.productsPagination.page = p;
+      this.loadProducts();
+    },
     get topProductLabel() {
       const t = this.reports.top[0];
       return t ? `${t.name} · ${t.qty} un` : '—';
@@ -305,8 +317,16 @@ function admin() {
       if (!silent) this.loading.products = true;
       this.errors.products = null;
       try {
-        const list = await api('GET', '/admin/api/products?active=all');
-        this.productsList = list.map(p => ({
+        const params = new URLSearchParams({
+          active: 'all',
+          page: String(this.productsPagination.page),
+          page_size: String(this.productsPagination.page_size),
+        });
+        if (this.productCategory && this.productCategory !== 'todos') params.set('category', this.productCategory);
+        if (this.productSearch) params.set('q', this.productSearch);
+        const data = await api('GET', `/admin/api/products?${params.toString()}`);
+        const items = Array.isArray(data) ? data : (data.items || []);
+        this.productsList = items.map(p => ({
           id: p.id,
           name: p.name,
           description: p.description || '',
@@ -321,6 +341,11 @@ function admin() {
           active: !!p.active,
           popular: !!p.popular,
         }));
+        if (!Array.isArray(data)) {
+          this.productsPagination.total = data.total || 0;
+          this.productsPagination.total_pages = data.total_pages || 1;
+          this.productsPagination.page = data.page || 1;
+        }
       } catch (e) { this.errors.products = e.message; }
       finally { if (!silent) this.loading.products = false; }
     },
@@ -731,6 +756,12 @@ function admin() {
         return new Set((data.items || []).map(o => o.id));
       } catch { return null; }
     },
+    async loadRecentOrders({ silent = false } = {}) {
+      try {
+        const data = await api('GET', '/admin/api/orders?page=1&page_size=6');
+        this.recentOrders = (data.items || []).map(o => this._shapeOrder(o));
+      } catch (e) { if (!silent) this.errors.recentOrders = e.message; }
+    },
     async _pollTick() {
       if (this._polling || !this._shouldPoll()) return;
       this._polling = true;
@@ -740,6 +771,7 @@ function admin() {
           this._fetchRecentOrderIds(),
           this.loadSummary({ silent: true }),
           this.loadOrders({ silent: true }),
+          this.loadRecentOrders({ silent: true }),
           this.loadReports({ silent: true }),
         ]);
         if (recent === null) return;
@@ -768,6 +800,7 @@ function admin() {
       await Promise.all([
         this.loadSummary(),
         this.loadOrders(),
+        this.loadRecentOrders(),
         this.loadProducts(),
         this.loadReports(),
         this.loadSettings(),
@@ -794,6 +827,22 @@ function admin() {
       this.$watch('ordersPagination.page_size', () => {
         this.ordersPagination.page = 1;
         this.loadOrders();
+      });
+      let _prodSearchTimer = null;
+      this.$watch('productCategory', () => {
+        this.productsPagination.page = 1;
+        this.loadProducts();
+      });
+      this.$watch('productSearch', () => {
+        clearTimeout(_prodSearchTimer);
+        _prodSearchTimer = setTimeout(() => {
+          this.productsPagination.page = 1;
+          this.loadProducts();
+        }, 350);
+      });
+      this.$watch('productsPagination.page_size', () => {
+        this.productsPagination.page = 1;
+        this.loadProducts();
       });
 
       this._pollTimer = setInterval(() => this._pollTick(), this._pollIntervalMs);
