@@ -156,8 +156,9 @@ tr:hover td { background: #FAFBFF; }
 .edges-matrix-header h4 i { font-size: 18px; line-height: 1; }
 .edges-matrix-header p { margin: 0; font-size: 12px; color: var(--muted); }
 .edges-matrix-empty { padding: 14px; background: white; border-radius: 8px; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; border: 1px dashed var(--border); }
-.edges-matrix-grid { background: white; border-radius: 10px; overflow: hidden; }
-.edges-matrix-grid table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.edges-matrix-grid { background: white; border-radius: 10px; overflow-x: auto; max-height: 320px; overflow-y: auto; }
+.edges-matrix-grid table { width: 100%; min-width: max-content; border-collapse: collapse; font-size: 13px; }
+.edges-matrix-grid thead th { position: sticky; top: 0; z-index: 1; }
 .edges-matrix-grid th { padding: 10px 12px; text-align: center; font-weight: 700; background: #FAFAFA; border-bottom: 2px solid var(--border); }
 .edges-matrix-grid th.size-col { text-align: left; }
 .edges-matrix-grid th.edge-col { display: table-cell; }
