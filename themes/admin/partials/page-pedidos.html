@@ -53,5 +53,35 @@
     <div style="padding:16px 20px;font-size:13px;color:var(--muted);" x-show="filteredOrders.length === 0">
       Nenhum pedido encontrado.
     </div>
+
+    <div class="paginator" x-show="ordersPagination.total > 0">
+      <div class="paginator-info">
+        <span x-text="ordersPagination.total"></span>
+        <span x-text="ordersPagination.total === 1 ? 'pedido' : 'pedidos'"></span>
+        <span class="paginator-sep">·</span>
+        Página <span x-text="ordersPagination.page"></span> de <span x-text="ordersPagination.total_pages"></span>
+      </div>
+      <nav class="paginator-nav" x-show="ordersPagination.total_pages > 1">
+        <button class="paginator-btn"
+                :disabled="ordersPagination.page <= 1"
+                @click="goToOrdersPage(ordersPagination.page - 1)"
+                title="Página anterior">
+          <i class="ph ph-caret-left"></i>
+        </button>
+        <template x-for="p in ordersPageNumbers" :key="p + '-' + ordersPagination.page">
+          <button class="paginator-btn"
+                  :class="p === ordersPagination.page ? 'active' : ''"
+                  :disabled="p === '…'"
+                  @click="typeof p === 'number' && goToOrdersPage(p)"
+                  x-text="p"></button>
+        </template>
+        <button class="paginator-btn"
+                :disabled="ordersPagination.page >= ordersPagination.total_pages"
+                @click="goToOrdersPage(ordersPagination.page + 1)"
+                title="Próxima página">
+          <i class="ph ph-caret-right"></i>
+        </button>
+      </nav>
+    </div>
   </div>
 </div>

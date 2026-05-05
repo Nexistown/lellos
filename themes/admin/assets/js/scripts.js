@@ -108,6 +108,7 @@ function admin() {
     pendingImageFile: null,
     orderFilter: 'todos',
     orderSearch: '',
+    ordersPagination: { page: 1, page_size: 20, total: 0, total_pages: 0 },
     productCategory: 'todos',
     productSearch: '',
 
@@ -144,16 +145,8 @@ function admin() {
       return (this.summary.today?.pending || 0) + (this.summary.today?.in_delivery || 0);
     },
     get filteredOrders() {
-      let list = this.orders;
-      if (this.orderFilter !== 'todos') list = list.filter(o => o.status === this.orderFilter);
-      if (this.orderSearch) {
-        const q = this.orderSearch.toLowerCase();
-        list = list.filter(o =>
-          (o.client || '').toLowerCase().includes(q) ||
-          String(o.id).includes(q) ||
-          (o.phone || '').toLowerCase().includes(q));
-      }
-      return list;
+      // Filtragem agora server-side; retorna a página corrente.
+      return this.orders;
     },
     get filteredProducts() {
       let list = this.productsList;
@@ -276,10 +269,37 @@ function admin() {
       if (!silent) this.loading.orders = true;
       this.errors.orders = null;
       try {
-        const data = await api('GET', '/admin/api/orders?page=1&page_size=100');
+        const params = new URLSearchParams({
+          page: String(this.ordersPagination.page),
+          page_size: String(this.ordersPagination.page_size),
+        });
+        if (this.orderFilter && this.orderFilter !== 'todos') params.set('status', this.orderFilter);
+        if (this.orderSearch) params.set('q', this.orderSearch);
+        const data = await api('GET', `/admin/api/orders?${params.toString()}`);
         this.orders = (data.items || []).map(o => this._shapeOrder(o));
+        this.ordersPagination.total = data.total || 0;
+        this.ordersPagination.total_pages = data.total_pages || 1;
+        this.ordersPagination.page = data.page || 1;
       } catch (e) { this.errors.orders = e.message; }
       finally { if (!silent) this.loading.orders = false; }
+    },
+    goToOrdersPage(page) {
+      const p = Math.max(1, Math.min(page, this.ordersPagination.total_pages || 1));
+      if (p === this.ordersPagination.page) return;
+      this.ordersPagination.page = p;
+      this.loadOrders();
+    },
+    get ordersPageNumbers() {
+      const total = this.ordersPagination.total_pages || 1;
+      const cur = this.ordersPagination.page;
+      const range = 2;
+      const out = [];
+      const lo = Math.max(1, cur - range);
+      const hi = Math.min(total, cur + range);
+      if (lo > 1) { out.push(1); if (lo > 2) out.push('…'); }
+      for (let i = lo; i <= hi; i++) out.push(i);
+      if (hi < total) { if (hi < total - 1) out.push('…'); out.push(total); }
+      return out;
     },
     async loadProducts({ silent = false } = {}) {
       if (!silent) this.loading.products = true;
@@ -750,6 +770,19 @@ function admin() {
         this.loadPizzaEdges(),
       ]);
       this._knownOrderIds = new Set(this.orders.map(o => o.id));
+
+      let _searchTimer = null;
+      this.$watch('orderFilter', () => {
+        this.ordersPagination.page = 1;
+        this.loadOrders();
+      });
+      this.$watch('orderSearch', () => {
+        clearTimeout(_searchTimer);
+        _searchTimer = setTimeout(() => {
+          this.ordersPagination.page = 1;
+          this.loadOrders();
+        }, 350);
+      });
 
       this._pollTimer = setInterval(() => this._pollTick(), this._pollIntervalMs);
       if (typeof document !== 'undefined') {

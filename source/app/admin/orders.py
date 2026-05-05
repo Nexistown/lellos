@@ -1,3 +1,4 @@
+from coffeecode_paginator import Paginator
 from fastapi import HTTPException, Query, Request
 
 from source.app.schemas.admin import AdminOrderUpdate
@@ -48,16 +49,19 @@ class Orders(Controller):
     ):
         page = max(1, page)
         page_size = max(1, min(page_size, 200))
-        offset = (page - 1) * page_size
 
         condition, params = await _build_orders_filter(status, q, from_, to)
         total = await Order().find(condition, **params).count()
+
+        paginator = Paginator()
+        paginator.pager(rows=total, limit=page_size, page=page)
+
         orders = await (
             Order()
             .find(condition, **params)
             .order("created_at DESC, id DESC")
-            .limit(page_size)
-            .offset(offset)
+            .limit(paginator.limit())
+            .offset(paginator.offset())
             .fetch(all=True)
         )
 
@@ -105,7 +109,13 @@ class Orders(Controller):
             }
             for o in orders
         ]
-        return {"items": items, "page": page, "page_size": page_size, "total": total}
+        return {
+            "items": items,
+            "page": paginator._page,
+            "page_size": page_size,
+            "total": total,
+            "total_pages": paginator._pages,
+        }
 
     async def show(self, request: Request, id: int):
         order = await Order().find_by_id(id)

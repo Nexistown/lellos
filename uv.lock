@@ -213,6 +213,15 @@ wheels = [
 ]
 
 [[package]]
+name = "coffeecode-paginator"
+version = "1.0.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/7c/52/c7d7661d5c0b1f3cacad60e6de608939b1cba08c0dd77bead9d8a01fb4e0/coffeecode_paginator-1.0.0.tar.gz", hash = "sha256:afee4606548ed1f9f2c6fb47af1b2ffedde39869c94d494e41752543cd49f884", size = 7858, upload-time = "2026-04-30T23:30:39.864Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/28/e3/cbcdeff027bd57e0098072437da3c1b0a21770c34a2872696a4dd7792fee/coffeecode_paginator-1.0.0-py3-none-any.whl", hash = "sha256:7862cf8414fff5b3f9cf170869ddce05f1c923f988657a8d7a1df42033176f63", size = 6494, upload-time = "2026-04-30T23:30:38.38Z" },
+]
+
+[[package]]
 name = "coffeecode-uploader"
 version = "2.0.0"
 source = { registry = "https://pypi.org/simple" }
@@ -616,6 +625,7 @@ dependencies = [
     { name = "aiodatalayer" },
     { name = "bcrypt" },
     { name = "coffeecode-optimizer" },
+    { name = "coffeecode-paginator" },
     { name = "coffeecode-uploader" },
     { name = "fastapi", extra = ["standard"] },
     { name = "itsdangerous" },
@@ -639,6 +649,7 @@ requires-dist = [
     { name = "aiodatalayer", specifier = ">=2.3.1" },
     { name = "bcrypt", specifier = ">=4.0.0" },
     { name = "coffeecode-optimizer", specifier = ">=1.0.0" },
+    { name = "coffeecode-paginator", specifier = ">=1.0.0" },
     { name = "coffeecode-uploader", specifier = ">=2.0.0" },
     { name = "fastapi", extras = ["standard"], specifier = ">=0.136.1" },
     { name = "itsdangerous", specifier = ">=2.2.0" },
