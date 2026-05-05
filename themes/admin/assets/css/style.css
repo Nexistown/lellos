@@ -187,6 +187,9 @@ tr:hover td { background: #FAFBFF; }
 .paginator-btn:hover:not(:disabled):not(.active) { border-color: var(--red); color: var(--red); }
 .paginator-btn.active { background: var(--red); border-color: var(--red); color: white; cursor: default; }
 .paginator-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.paginator-page-size { display: inline-flex; align-items: center; gap: 6px; }
+.paginator-page-size select { padding: 4px 6px; font-size: 13px; border: 1px solid var(--border); border-radius: 6px; background: white; color: var(--text); cursor: pointer; }
+.paginator-page-size select:hover { border-color: var(--red); }
 .btn-sm { padding: 5px 12px; font-size: 12px; border-radius: 6px; }
 .btn-danger { background: #FEE2E2; color: var(--red); }
 .btn-danger:hover { background: var(--red); color: white; }

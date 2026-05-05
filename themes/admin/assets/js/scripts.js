@@ -725,19 +725,26 @@ function admin() {
       if (typeof document !== 'undefined' && document.hidden) return false;
       return this.page === 'dashboard' || this.page === 'pedidos';
     },
+    async _fetchRecentOrderIds() {
+      try {
+        const data = await api('GET', '/admin/api/orders?page=1&page_size=20');
+        return new Set((data.items || []).map(o => o.id));
+      } catch { return null; }
+    },
     async _pollTick() {
       if (this._polling || !this._shouldPoll()) return;
       this._polling = true;
       try {
         const before = this._knownOrderIds;
-        await Promise.all([
+        const [recent] = await Promise.all([
+          this._fetchRecentOrderIds(),
           this.loadSummary({ silent: true }),
           this.loadOrders({ silent: true }),
           this.loadReports({ silent: true }),
         ]);
-        const after = new Set(this.orders.map(o => o.id));
-        const newIds = [...after].filter(id => !before.has(id));
-        this._knownOrderIds = after;
+        if (recent === null) return;
+        const newIds = [...recent].filter(id => !before.has(id));
+        this._knownOrderIds = recent;
         if (before.size > 0 && newIds.length > 0) {
           this.showToast({
             type: 'success', icon: 'ph ph-bell-ringing',
@@ -769,7 +776,8 @@ function admin() {
         this.loadPizzaSizes(),
         this.loadPizzaEdges(),
       ]);
-      this._knownOrderIds = new Set(this.orders.map(o => o.id));
+      const recent = await this._fetchRecentOrderIds();
+      this._knownOrderIds = recent || new Set(this.orders.map(o => o.id));
 
       let _searchTimer = null;
       this.$watch('orderFilter', () => {
@@ -782,6 +790,10 @@ function admin() {
           this.ordersPagination.page = 1;
           this.loadOrders();
         }, 350);
+      });
+      this.$watch('ordersPagination.page_size', () => {
+        this.ordersPagination.page = 1;
+        this.loadOrders();
       });
 
       this._pollTimer = setInterval(() => this._pollTick(), this._pollIntervalMs);

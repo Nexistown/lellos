@@ -60,6 +60,15 @@
         <span x-text="ordersPagination.total === 1 ? 'pedido' : 'pedidos'"></span>
         <span class="paginator-sep">·</span>
         Página <span x-text="ordersPagination.page"></span> de <span x-text="ordersPagination.total_pages"></span>
+        <span class="paginator-sep">·</span>
+        <label class="paginator-page-size">
+          <select x-model.number="ordersPagination.page_size">
+            <template x-for="n in [10, 20, 50, 100]" :key="n">
+              <option :value="n" x-text="n"></option>
+            </template>
+          </select>
+          <span>por página</span>
+        </label>
       </div>
       <nav class="paginator-nav" x-show="ordersPagination.total_pages > 1">
         <button class="paginator-btn"
