@@ -71,7 +71,7 @@ async def test_webhook_approved_updates_order(client, seed_baseline, patch_mp):
         }
     )
 
-    resp = client.post(
+    resp = await client.post(
         "/webhook/mercadopago",
         json={"type": "payment", "data": {"id": "PAY1"}},
     )
@@ -97,8 +97,8 @@ async def test_webhook_idempotent(client, seed_baseline, patch_mp):
         }
     )
     payload = {"type": "payment", "data": {"id": "PAY-DUP"}}
-    r1 = client.post("/webhook/mercadopago", json=payload)
-    r2 = client.post("/webhook/mercadopago", json=payload)
+    r1 = await client.post("/webhook/mercadopago", json=payload)
+    r2 = await client.post("/webhook/mercadopago", json=payload)
     assert r1.status_code == 200
     assert r2.status_code == 200
     payments = await Payment().find("order_id = :o", o=order_id).fetch(all=True)
@@ -106,7 +106,7 @@ async def test_webhook_idempotent(client, seed_baseline, patch_mp):
 
 
 async def test_webhook_no_payment_id_ignored(client, seed_baseline):
-    resp = client.post("/webhook/mercadopago", json={"type": "test"})
+    resp = await client.post("/webhook/mercadopago", json={"type": "test"})
     assert resp.status_code == 200
     assert "ignored" in resp.json()
 
@@ -120,7 +120,7 @@ async def test_webhook_unknown_order_ignored(client, seed_baseline, patch_mp):
             "date_approved": None,
         }
     )
-    resp = client.post(
+    resp = await client.post(
         "/webhook/mercadopago",
         json={"type": "payment", "data": {"id": "PAY-X"}},
     )
@@ -141,7 +141,7 @@ async def test_webhook_signature_invalid(client, seed_baseline, patch_mp):
     await driver.execute(sql, params)
 
     patch_mp({"status": "approved", "external_reference": "1"})
-    resp = client.post(
+    resp = await client.post(
         "/webhook/mercadopago",
         json={"type": "payment", "data": {"id": "PAY-BAD"}},
         headers={"x-signature": "ts=1,v1=deadbeef", "x-request-id": "r"},
@@ -159,6 +159,6 @@ async def test_webhook_query_data_id(client, seed_baseline, patch_mp):
             "transaction_amount": 50.0,
         }
     )
-    resp = client.post("/webhook/mercadopago?data.id=ABC123", json={})
+    resp = await client.post("/webhook/mercadopago?data.id=ABC123", json={})
     assert resp.status_code == 200
     assert resp.json()["payment_status"] == "approved"

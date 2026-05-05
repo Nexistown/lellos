@@ -57,7 +57,7 @@ async def test_login_missing_csrf_blocks(client, seed_baseline):
 
 
 async def test_admin_without_session_redirects(client, seed_baseline):
-    resp = await client.get("/admin")
+    resp = await client.get("/admin/")
     assert resp.status_code == 303
     assert resp.headers["location"] == "/admin/login"
 
@@ -66,7 +66,7 @@ async def test_admin_with_valid_session_passes(client, admin_user):
     resp = await _login(client, admin_user["email"], admin_user["password"])
     assert "admin_session" in resp.cookies
 
-    follow = await client.get("/admin")
+    follow = await client.get("/admin/")
     assert follow.status_code == 200
 
 
@@ -84,7 +84,7 @@ async def test_session_expired_blocks(client, admin_user):
     await s.save()
 
     client.cookies.set(CONF_SESSION_COOKIE, "expired-session-token-xxx")
-    resp = await client.get("/admin")
+    resp = await client.get("/admin/")
     assert resp.status_code == 303
     assert resp.headers["location"] == "/admin/login"
 

@@ -14,7 +14,7 @@ async def test_checkout_simple_unit_product(client, make_product):
         "customer": {"name": "Foo", "phone": "11987654321"},
         "items": [{"product_id": p.id, "qty": 2}],
     }
-    resp = client.post("/checkout", json=payload)
+    resp = await client.post("/checkout", json=payload)
     assert resp.status_code == 201
     body = resp.json()
     assert body["subtotal"] == 20.0
@@ -30,7 +30,7 @@ async def test_checkout_simple_unit_product(client, make_product):
 
 async def test_checkout_pizza_size_pricing(client, make_product):
     p = await make_product(slug="pizzas", name="Calabresa", unit_price=None, base_price="50.00")
-    resp = client.post(
+    resp = await client.post(
         "/checkout",
         json={
             "customer": {"name": "Foo", "phone": "11987654321"},
@@ -45,7 +45,7 @@ async def test_checkout_pizza_size_pricing(client, make_product):
 async def test_checkout_meio_a_meio_uses_max_base(client, make_product):
     a = await make_product(slug="pizzas", name="A", unit_price=None, base_price="40.00")
     b = await make_product(slug="pizzas", name="B", unit_price=None, base_price="60.00")
-    resp = client.post(
+    resp = await client.post(
         "/checkout",
         json={
             "customer": {"name": "Foo", "phone": "11987654321"},
@@ -66,7 +66,7 @@ async def test_checkout_meio_a_meio_uses_max_base(client, make_product):
 
 async def test_checkout_pizza_without_size_rejected(client, make_product):
     p = await make_product(slug="pizzas", name="Calabresa", unit_price=None, base_price="50.00")
-    resp = client.post(
+    resp = await client.post(
         "/checkout",
         json={
             "customer": {"name": "Foo", "phone": "11987654321"},
@@ -77,7 +77,7 @@ async def test_checkout_pizza_without_size_rejected(client, make_product):
 
 
 async def test_checkout_invalid_product(client, seed_baseline):
-    resp = client.post(
+    resp = await client.post(
         "/checkout",
         json={
             "customer": {"name": "Foo", "phone": "11987654321"},
@@ -88,7 +88,7 @@ async def test_checkout_invalid_product(client, seed_baseline):
 
 
 async def test_checkout_invalid_payload_422(client, seed_baseline):
-    resp = client.post(
+    resp = await client.post(
         "/checkout",
         json={"customer": {"name": "x", "phone": "1"}, "items": []},
     )
@@ -97,7 +97,7 @@ async def test_checkout_invalid_payload_422(client, seed_baseline):
 
 async def test_checkout_size_on_unit_product_rejected(client, make_product):
     p = await make_product(slug="bebidas", name="Coca", unit_price="10.00")
-    resp = client.post(
+    resp = await client.post(
         "/checkout",
         json={
             "customer": {"name": "Foo", "phone": "11987654321"},
@@ -117,7 +117,7 @@ async def test_checkout_store_closed(client, make_product, seed_baseline):
         await r.save()
 
     p = await make_product(slug="bebidas", name="Coca", unit_price="10.00")
-    resp = client.post(
+    resp = await client.post(
         "/checkout",
         json={
             "customer": {"name": "Foo", "phone": "11987654321"},
