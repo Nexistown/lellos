@@ -150,7 +150,7 @@ tr:hover td { background: #FAFBFF; }
 .secret-input.is-masked { -webkit-text-security: disc; -moz-text-security: disc; text-security: disc; font-family: text-security-disc, var(--font-h); letter-spacing: 0.15em; }
 
 /* ── Edges matrix (modal produto-pizza) ─────────── */
-.edges-matrix { margin-top: 24px; padding: 18px; background: var(--red-soft); border: 1px solid #F5C6CA; border-radius: 12px; }
+.edges-matrix { margin: 16px 0; padding: 18px; background: var(--red-soft); border: 1px solid #F5C6CA; border-radius: 12px; }
 .edges-matrix-header { margin-bottom: 14px; }
 .edges-matrix-header h4 { margin: 0 0 4px; font-family: var(--font-h); font-weight: 700; font-size: 14px; color: var(--red-dark); display: flex; align-items: center; gap: 8px; }
 .edges-matrix-header h4 i { font-size: 18px; line-height: 1; }
