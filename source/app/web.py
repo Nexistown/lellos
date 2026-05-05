@@ -147,6 +147,8 @@ class Web(Controller):
                     name = f"{name} / {p.half_product['name']}"
                 if p.size:
                     name = f"{name} ({p.size['label']})"
+                if p.edge:
+                    name = f"{name} · borda {p.edge['name']}"
                 items.append({"name": name, "qty": p.qty, "subtotal": p.subtotal})
 
             text = Telegram.order_created(

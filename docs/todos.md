@@ -226,7 +226,7 @@ Bordas recheadas são opcionais por pizza. Disponibilidade depende do **par (sab
 - [x] Frontend público:
   - `Web.index` injeta `edges` + `edges_by_product` (mapa `{product_id: {size_id: [edge_id]}}`) no menu_json
   - Modal Alpine: dropdown de borda só em pizzas; filtra por size; recalcula preço; em meio-a-meio interseta bordas dos dois sabores
-- [ ] Notificação Telegram: `Telegram.order_created` inclui borda no texto do item
+- [x] Notificação Telegram: `Telegram.order_created` inclui borda no texto do item
 - [ ] Notificação WhatsApp (quando implementada): mesmo
 
 ### Notificação WhatsApp para o cliente

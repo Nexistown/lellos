@@ -138,6 +138,8 @@ class MercadoPago:
                 title = f"{title} / {p.half_product['name']}"
             if p.size:
                 title = f"{title} ({p.size['label']})"
+            if p.edge:
+                title = f"{title} · borda {p.edge['name']}"
             out.append(
                 {
                     "title": title[:256],
