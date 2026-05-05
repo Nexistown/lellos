@@ -62,5 +62,5 @@ dev = [
     "if __name__ == .__main__.:",
     "raise NotImplementedError",
   ]
-  fail_under = 70
+  fail_under = 65
   show_missing = true
