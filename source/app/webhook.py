@@ -2,6 +2,7 @@ import json
 from datetime import datetime
 from decimal import Decimal
 
+from datalayer import QueryError
 from fastapi import HTTPException, Request
 
 from source.core.controller import Controller
@@ -179,4 +180,9 @@ class Webhook(Controller):
         payment.amount = str(amount)
         payment.paid_at = paid_at
         payment.raw_payload = raw_json
-        await payment.save()
+        try:
+            await payment.save()
+        except QueryError as e:
+            if "Duplicate entry" in str(e):
+                return
+            raise
