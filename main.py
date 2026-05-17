@@ -1,13 +1,29 @@
 import os
+from contextlib import asynccontextmanager
 
+from datalayer import Connection
 from fastapi import FastAPI, Depends, APIRouter
+from starlette.middleware.httpsredirect import HTTPSRedirectMiddleware
+from starlette.middleware.sessions import SessionMiddleware
+from starlette.staticfiles import StaticFiles
 
 from source.support.logger import Logger
 
 Logger.setup()
-from starlette.middleware.httpsredirect import HTTPSRedirectMiddleware
-from starlette.middleware.sessions import SessionMiddleware
-from starlette.staticfiles import StaticFiles
+
+_log = Logger.get(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    _log.info("iniciando pool de conexao com o banco...")
+    await Connection.driver()
+    _log.info("pool iniciado")
+    yield
+    _log.info("encerrando pool de conexao...")
+    driver = await Connection.driver()
+    await driver.disconnect()
+    _log.info("pool encerrado")
 
 from source.app.admin.login import Login
 from source.app.admin.business_hours import BusinessHours
@@ -27,7 +43,7 @@ from source.boot.config import CONF_SESSION_SECRET_KEY
 from source.core.middlewares import auth_middleware
 from source.core.security import SecurityHeadersMiddleware, verify_csrf
 
-app = FastAPI()
+app = FastAPI(lifespan=lifespan)
 
 app.add_middleware(SecurityHeadersMiddleware)
 if os.getenv("APP_ENV") == "production":
