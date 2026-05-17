@@ -47,7 +47,7 @@
 {% block content %}{% endblock %}
 
 {% block scripts %}
-<script defer src="{{ url_for('admin.assets', path='js/scripts.js') }}"></script>
+<script defer src="{{ url_for('admin.assets', path='js/scripts.js') }}?v={{ static_ver }}"></script>
 <script defer src="https://unpkg.com/alpinejs@3.14.1/dist/cdn.min.js"></script>
 {% endblock %}
 {% block scripts_extra %}{% endblock %}

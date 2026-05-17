@@ -8,7 +8,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Lato:wght@400;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css" />
   <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css" />
-  <link rel="stylesheet" href="{{ url_for('web.assets', path='css/style.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('web.assets', path='css/style.css') }}?v={{ static_ver }}" />
   {% block head_extra %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
@@ -17,7 +17,7 @@
   {% block scripts %}
   <script src="https://unpkg.com/htmx.org@1.9.12/dist/htmx.min.js"></script>
   <script defer src="https://unpkg.com/alpinejs@3.14.1/dist/cdn.min.js"></script>
-  <script src="{{ url_for('web.assets', path='js/scripts.js') }}"></script>
+  <script src="{{ url_for('web.assets', path='js/scripts.js') }}?v={{ static_ver }}"></script>
   {% endblock %}
   {% block scripts_extra %}{% endblock %}
 </body>
