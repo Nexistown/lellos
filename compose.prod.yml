@@ -43,6 +43,9 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    env_file:
+      - path: .env
+        required: true
     environment:
       DATA_LAYER_DRIVER: mariadb
       DATA_LAYER_HOST: db
@@ -51,7 +54,6 @@ services:
       DATA_LAYER_USER: ${DATA_LAYER_USER}
       DATA_LAYER_PASSWORD: ${DATA_LAYER_PASSWORD}
       SESSION_SECRET_KEY: ${SESSION_SECRET_KEY}
-      LOGTAIL_TOKEN: ${LOGTAIL_TOKEN:-}
     volumes:
       - uploads:/app/storage/images
     deploy:
