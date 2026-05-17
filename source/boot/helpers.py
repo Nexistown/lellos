@@ -82,6 +82,7 @@ def serialize_product(row, with_base_price: bool) -> dict:
     }
     if with_base_price:
         item["basePrice"] = transform_to_float(row.get("base_price"))
+        item["price"] = {"unit": transform_to_float(row.get("unit_price"))}
     else:
         item["price"] = {"unit": transform_to_float(row.get("unit_price"))}
     return item

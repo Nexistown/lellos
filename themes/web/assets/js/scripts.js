@@ -215,7 +215,7 @@ function app() {
     get unitPrice() {
       if (!this.selectedItem) return 0;
       let price = 0;
-      if (this.selectedHasSizes()) {
+      if (this.selectedHasSizes() && this.selectedItem.basePrice > 0) {
         const mult = this.selectedSizeObj?.multiplier || 1;
         if (this.isHalfHalf && this.halfItem)
           price = Math.max(this.selectedItem.basePrice, this.halfItem.basePrice) * mult;
@@ -397,8 +397,8 @@ function app() {
 
     displayPrice(item, catKey) {
       const cat = this.menu[catKey];
-      if (cat && Array.isArray(cat.sizes) && cat.sizes.length > 0)
-        return `A partir de R$ ${(item.basePrice || 0).toFixed(2).replace('.', ',')}`;
+      if (cat && Array.isArray(cat.sizes) && cat.sizes.length > 0 && item.basePrice > 0)
+        return `A partir de R$ ${item.basePrice.toFixed(2).replace('.', ',')}`;
       return `R$ ${(item.price?.unit || 0).toFixed(2).replace('.', ',')}`;
     },
     fmt(v) { return `R$ ${(v || 0).toFixed(2).replace('.', ',')}`; },
