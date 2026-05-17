@@ -13,6 +13,7 @@ dependencies = [
     "itsdangerous>=2.2.0",
     "jinja2>=3.1.6",
     "pymysql>=1.1.0",
+    "logtail-python>=0.3.1",
     "python-dotenv>=1.2.2",
     "yoyo-migrations>=9.0.0",
 ]

@@ -51,6 +51,7 @@ services:
       DATA_LAYER_USER: ${DATA_LAYER_USER}
       DATA_LAYER_PASSWORD: ${DATA_LAYER_PASSWORD}
       SESSION_SECRET_KEY: ${SESSION_SECRET_KEY}
+      LOGTAIL_TOKEN: ${LOGTAIL_TOKEN:-}
     volumes:
       - uploads:/app/storage/images
     deploy:

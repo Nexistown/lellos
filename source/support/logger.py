@@ -15,6 +15,12 @@ class Logger:
             format="%(asctime)s %(levelname)-8s %(name)s %(message)s",
             datefmt="%Y-%m-%d %H:%M:%S",
         )
+        token = os.getenv("LOGTAIL_TOKEN")
+        if token:
+            from logtail import LogtailHandler
+            handler = LogtailHandler(source_token=token)
+            handler.setLevel(level)
+            logging.root.addHandler(handler)
         cls._configured = True
 
     @staticmethod
