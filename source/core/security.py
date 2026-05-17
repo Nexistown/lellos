@@ -26,7 +26,7 @@ class SecurityHeadersMiddleware:
         "style-src 'self' https://fonts.googleapis.com https://unpkg.com 'unsafe-inline'; "
         "font-src 'self' https://fonts.gstatic.com https://unpkg.com; "
         "img-src 'self' data: https:; "
-        "connect-src 'self' https://api.mercadopago.com https://cloudflareinsights.com; "
+        "connect-src 'self' https://api.mercadopago.com https://cloudflareinsights.com https://viacep.com.br; "
         "frame-ancestors 'none';"
     )
 
