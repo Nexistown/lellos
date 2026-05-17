@@ -1,0 +1,41 @@
+<div x-show="page === 'senha'">
+  <div class="config-section">
+    <h3><i class="ph ph-lock-key"></i> Trocar Senha</h3>
+
+    <div class="form-group">
+      <label for="senha_atual" class="form-label">Senha Atual</label>
+      <input id="senha_atual" class="form-input" type="password"
+             x-model="senhaForm.current"
+             autocomplete="current-password"
+             placeholder="••••••••" />
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="senha_nova" class="form-label">Nova Senha</label>
+        <input id="senha_nova" class="form-input" type="password"
+               x-model="senhaForm.nova"
+               autocomplete="new-password"
+               placeholder="••••••••" />
+      </div>
+      <div class="form-group">
+        <label for="senha_confirma" class="form-label">Confirmar Nova Senha</label>
+        <input id="senha_confirma" class="form-input" type="password"
+               x-model="senhaForm.confirma"
+               autocomplete="new-password"
+               placeholder="••••••••" />
+      </div>
+    </div>
+
+    <p style="font-size:12px;color:var(--muted);margin:-4px 0 16px;">
+      Mínimo 8 caracteres, com letra maiúscula, minúscula, número e símbolo (@$!%*?&amp;).
+    </p>
+
+    <button class="btn btn-primary" style="padding:10px 24px;"
+            :disabled="saving.senha"
+            @click="changeSenha()">
+      <i class="ph ph-floppy-disk"></i>
+      <span x-text="saving.senha ? 'Salvando…' : 'Salvar nova senha'"></span>
+    </button>
+  </div>
+</div>

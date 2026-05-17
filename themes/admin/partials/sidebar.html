@@ -32,6 +32,9 @@
     <div class="nav-item" :class="page === 'config' ? 'active' : ''" @click="page = 'config'">
       <i class="ph ph-gear"></i> Configurações
     </div>
+    <div class="nav-item" :class="page === 'senha' ? 'active' : ''" @click="page = 'senha'">
+      <i class="ph ph-lock-key"></i> Trocar Senha
+    </div>
   </nav>
   <div class="sidebar-footer">
     <div class="sidebar-user">
@@ -41,7 +44,7 @@
         <div style="font-size:11px;">{{ admin_user.email }}</div>
       </div>
       <button
-        style="color: #ffffff; cursor: pointer"
+        style="color: #ffffff; cursor: pointer; margin-left: auto;"
         @click="
           fetch('logout', { method: 'POST', headers: { 'X-CSRF-Token': document.querySelector('meta[name=csrf-token]')?.content || '' } })
             .then(r => window.location = r.url)

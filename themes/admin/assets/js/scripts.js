@@ -51,7 +51,8 @@ function admin() {
     page: 'dashboard',
     currentTime: '',
     loading: { summary: false, orders: false, products: false, reports: false, settings: false, hours: false, sizes: false, edges: false, zones: false },
-    saving: { product: false, order: false, settings: false, hours: false, image: false, size: false, edge: false, zone: false },
+    saving: { product: false, order: false, settings: false, hours: false, image: false, size: false, edge: false, zone: false, senha: false },
+    senhaForm: { current: '', nova: '', confirma: '' },
     errors: {},
 
     summary: { today: {}, month: {}, products: {} },
@@ -914,6 +915,28 @@ function admin() {
           if (!document.hidden) this._pollTick();
         });
       }
+    },
+
+    async changeSenha() {
+      if (!this.senhaForm.current || !this.senhaForm.nova || !this.senhaForm.confirma) {
+        this.showToast({ type: 'error', icon: 'ph ph-warning', title: 'Erro', message: 'Preencha todos os campos.' });
+        return;
+      }
+      if (this.senhaForm.nova !== this.senhaForm.confirma) {
+        this.showToast({ type: 'error', icon: 'ph ph-warning', title: 'Erro', message: 'Nova senha e confirmação não coincidem.' });
+        return;
+      }
+      this.saving.senha = true;
+      try {
+        await api('POST', '/admin/api/change-password', {
+          current_password: this.senhaForm.current,
+          new_password: this.senhaForm.nova,
+        });
+        this.senhaForm = { current: '', nova: '', confirma: '' };
+        this.showToast({ type: 'success', icon: 'ph ph-check-circle', title: 'Senha alterada', message: 'Sua senha foi atualizada com sucesso.' });
+      } catch (e) {
+        this.showToast({ type: 'error', icon: 'ph ph-warning', title: 'Erro', message: e.detail || e.message });
+      } finally { this.saving.senha = false; }
     },
 
     // toasts

@@ -102,6 +102,7 @@ admin_router = APIRouter(dependencies=[Depends(auth_middleware), Depends(verify_
 
 admin_router.add_api_route("/", dashboard.index, methods=["GET"])
 admin_router.add_api_route("/api/summary", summary.index, methods=["GET"])
+admin_router.add_api_route("/api/change-password", login.change_password, methods=["POST"])
 
 admin_router.add_api_route("/api/orders", orders.index, methods=["GET"])
 admin_router.add_api_route("/api/orders/{id}", orders.show, methods=["GET"])
