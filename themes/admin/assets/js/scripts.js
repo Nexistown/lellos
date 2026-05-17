@@ -54,6 +54,7 @@ function admin() {
     saving: { product: false, order: false, settings: false, hours: false, image: false, size: false, edge: false, zone: false, senha: false },
     senhaForm: { current: '', nova: '', confirma: '' },
     errors: {},
+    _audioCtx: null,
 
     summary: { today: {}, month: {}, products: {} },
     orders: [],
@@ -825,6 +826,28 @@ function admin() {
         this.recentOrders = (data.items || []).map(o => this._shapeOrder(o));
       } catch (e) { if (!silent) this.errors.recentOrders = e.message; }
     },
+    _playNewOrderSound() {
+      try {
+        if (!this._audioCtx) this._audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const ctx = this._audioCtx;
+        const notes = [880, 1108];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          const t = ctx.currentTime + i * 0.18;
+          gain.gain.setValueAtTime(0, t);
+          gain.gain.linearRampToValueAtTime(0.35, t + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+          osc.start(t);
+          osc.stop(t + 0.5);
+        });
+      } catch {}
+    },
+
     async _pollTick() {
       if (this._polling || !this._shouldPoll()) return;
       this._polling = true;
@@ -841,6 +864,7 @@ function admin() {
         const newIds = [...recent].filter(id => !before.has(id));
         this._knownOrderIds = recent;
         if (before.size > 0 && newIds.length > 0) {
+          this._playNewOrderSound();
           this.showToast({
             type: 'success', icon: 'ph ph-bell-ringing',
             title: newIds.length === 1 ? 'Novo pedido' : `${newIds.length} novos pedidos`,
