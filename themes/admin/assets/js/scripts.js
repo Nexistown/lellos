@@ -50,8 +50,8 @@ function admin() {
   return {
     page: 'dashboard',
     currentTime: '',
-    loading: { summary: false, orders: false, products: false, reports: false, settings: false, hours: false, sizes: false, edges: false },
-    saving: { product: false, order: false, settings: false, hours: false, image: false, size: false, edge: false },
+    loading: { summary: false, orders: false, products: false, reports: false, settings: false, hours: false, sizes: false, edges: false, zones: false },
+    saving: { product: false, order: false, settings: false, hours: false, image: false, size: false, edge: false, zone: false },
     errors: {},
 
     summary: { today: {}, month: {}, products: {} },
@@ -60,10 +60,13 @@ function admin() {
     categories: [],
     pizzaSizes: [],
     pizzaEdges: [],
+    deliveryZones: [],
     sizeModal: false,
     edgeModal: false,
+    zoneModal: false,
     editingSize: {},
     editingEdge: {},
+    editingZone: {},
     settings: {
       store_name: '', store_phone: '', store_address: '', delivery_fee: '0.00',
       payment_methods: '', telegram_chat_id: '', banner_text: '',
@@ -138,6 +141,7 @@ function admin() {
         produtos: 'Produtos',
         tamanhos: 'Tamanhos de pizza',
         bordas: 'Bordas recheadas',
+        fretes: 'Fretes e Zonas',
         relatorios: 'Relatórios',
         config: 'Configurações',
       }[this.page] || '';
@@ -486,6 +490,64 @@ function admin() {
         this.showToast({ type: 'error', icon: 'ph ph-warning', title: 'Erro', message: err.detail || err.message });
       }
     },
+    async loadDeliveryZones() {
+      this.loading.zones = true;
+      try { this.deliveryZones = await api('GET', '/admin/api/delivery-zones'); }
+      catch (e) { this.errors.zones = e.message; }
+      finally { this.loading.zones = false; }
+    },
+    openNewZone() {
+      this.editingZone = { id: null, name: '', fee: '0.00', free_delivery_min: '0.00', active: true, neighborhoods: '' };
+      this.zoneModal = true;
+    },
+    openEditZone(z) {
+      this.editingZone = { ...z, neighborhoods: (z.neighborhoods || []).join('\n') };
+      this.zoneModal = true;
+    },
+    async saveZone() {
+      this.saving.zone = true;
+      try {
+        const neighborhoods = (this.editingZone.neighborhoods || '')
+          .split('\n').map(s => s.trim()).filter(Boolean);
+        const body = {
+          name: (this.editingZone.name || '').trim(),
+          fee: String(this.editingZone.fee || '0'),
+          free_delivery_min: String(this.editingZone.free_delivery_min || '0'),
+          neighborhoods,
+        };
+        if (this.editingZone.id) {
+          body.active = !!this.editingZone.active;
+          await api('PATCH', `/admin/api/delivery-zones/${this.editingZone.id}`, body);
+        } else {
+          await api('POST', '/admin/api/delivery-zones', body);
+        }
+        this.zoneModal = false;
+        await this.loadDeliveryZones();
+        this.showToast({ type: 'success', icon: 'ph ph-check-circle', title: 'Zona salva', message: 'Atualizada com sucesso.' });
+      } catch (e) {
+        this.showToast({ type: 'error', icon: 'ph ph-warning', title: 'Erro', message: e.detail || e.message });
+      } finally { this.saving.zone = false; }
+    },
+    async toggleZoneActive(z) {
+      try {
+        await api('PATCH', `/admin/api/delivery-zones/${z.id}`, { active: !z.active });
+        await this.loadDeliveryZones();
+      } catch (e) {
+        this.showToast({ type: 'error', icon: 'ph ph-warning', title: 'Erro', message: e.detail || e.message });
+      }
+    },
+    async deleteZone(z) {
+      const ok = await this.askConfirm(`Remover zona "${z.name}"?`, 'Confirmar', { confirmLabel: 'Remover' });
+      if (!ok) return;
+      try {
+        await api('DELETE', `/admin/api/delivery-zones/${z.id}`);
+        await this.loadDeliveryZones();
+        this.showToast({ type: 'success', icon: 'ph ph-check-circle', title: 'Zona removida' });
+      } catch (e) {
+        this.showToast({ type: 'error', icon: 'ph ph-warning', title: 'Erro', message: e.detail || e.message });
+      }
+    },
+
     async loadHours() {
       this.loading.hours = true; this.errors.hours = null;
       try {
@@ -808,6 +870,7 @@ function admin() {
         this.loadCategories(),
         this.loadPizzaSizes(),
         this.loadPizzaEdges(),
+        this.loadDeliveryZones(),
       ]);
       const recent = await this._fetchRecentOrderIds();
       this._knownOrderIds = recent || new Set(this.orders.map(o => o.id));

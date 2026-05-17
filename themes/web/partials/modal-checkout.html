@@ -56,6 +56,56 @@
         </div>
       </div>
 
+      <div style="margin-top:20px;">
+        <div class="section-label">Endereço de entrega</div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="position:relative;">
+            <label class="form-label">CEP</label>
+            <input class="form-input" type="text" inputmode="numeric" placeholder="00000-000"
+              maxlength="9" :value="customerCep" @input="formatCep($event)"
+              style="padding-right:40px;" />
+            <span x-show="cepLoading"
+              style="position:absolute;right:12px;top:50%;transform:translateY(-50%);margin-top:10px;color:#999;font-size:12px;">
+              <i class="ph ph-spinner" style="animation:spin 1s linear infinite;"></i>
+            </span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr auto;gap:8px;">
+            <div>
+              <label class="form-label">Rua / Avenida</label>
+              <input class="form-input" type="text" placeholder="Rua das Flores" x-model="customerStreet" />
+            </div>
+            <div style="width:90px;">
+              <label class="form-label">Número</label>
+              <input class="form-input" type="text" placeholder="123" x-model="customerNumber" />
+            </div>
+          </div>
+          <div>
+            <label class="form-label">Complemento <span style="color:#999;font-weight:400;">(opcional)</span></label>
+            <input class="form-input" type="text" placeholder="Apto 12, Bloco B…" x-model="customerComplement" />
+          </div>
+          <div>
+            <label class="form-label">Bairro</label>
+            <input class="form-input" type="text" placeholder="Centro" x-model="customerNeighborhood" />
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 70px;gap:8px;">
+            <div>
+              <label class="form-label">Cidade</label>
+              <input class="form-input" type="text" placeholder="Teresina" x-model="customerCity" />
+            </div>
+            <div>
+              <label class="form-label">UF</label>
+              <input class="form-input" type="text" placeholder="PI" maxlength="2" x-model="customerState" style="text-transform:uppercase;" />
+            </div>
+          </div>
+          <div x-show="customerNeighborhood.trim().length > 0"
+               style="background:#F0FDF4;border:1px solid #BBF7D0;border-radius:8px;padding:10px 12px;font-size:13px;color:#166534;">
+            <i class="ph ph-motorcycle"></i>
+            Taxa de entrega para <strong x-text="customerNeighborhood"></strong>:
+            <strong x-text="deliveryFee > 0 ? fmt(deliveryFee) : 'Grátis'"></strong>
+          </div>
+        </div>
+      </div>
+
       <div class="secure-box">
         <i class="ph ph-lock" style="font-size:20px;flex-shrink:0;"></i>
         <div>Você será redirecionado ao <strong>Mercado Pago</strong> para concluir o pagamento com segurança.</div>

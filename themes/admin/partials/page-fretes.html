@@ -1,0 +1,91 @@
+<div x-show="page === 'fretes'">
+  <div class="card">
+    <div class="card-header">
+      <h3 style="margin:0;font-size:14px;color:var(--muted);">
+        Zonas de entrega com fretes e bairros atendidos.
+      </h3>
+      <button class="btn btn-primary" @click="openNewZone()">
+        <i class="ph ph-plus"></i> Nova Zona
+      </button>
+    </div>
+
+    <div>
+      <div style="padding:16px 20px;color:var(--muted);font-size:13px;" x-show="loading.zones">Carregando…</div>
+      <template x-for="z in deliveryZones" :key="z.id">
+        <div class="product-row">
+          <div class="product-info">
+            <div class="product-name">
+              <span x-text="z.name"></span>
+              <span x-show="!z.active" class="tag" style="background:#FEE2E2;color:#991B1B;margin-left:8px;">Inativa</span>
+            </div>
+            <div class="product-meta">
+              Frete: <span class="fw-bold" x-text="fmtBRL(z.fee)"></span>
+              <span x-show="z.free_delivery_min > 0">
+                · Grátis acima de <span class="fw-bold" x-text="fmtBRL(z.free_delivery_min)"></span>
+              </span>
+              <span x-show="z.neighborhoods.length > 0">
+                · <span x-text="z.neighborhoods.length"></span> bairro<span x-text="z.neighborhoods.length === 1 ? '' : 's'"></span>
+              </span>
+            </div>
+          </div>
+          <div class="product-actions">
+            <button class="btn btn-ghost btn-sm" @click="toggleZoneActive(z)">
+              <i :class="z.active ? 'ph ph-toggle-right' : 'ph ph-toggle-left'"></i>
+              <span x-text="z.active ? 'Ativa' : 'Inativa'"></span>
+            </button>
+            <button class="btn btn-ghost btn-sm" @click="openEditZone(z)"><i class="ph ph-pencil"></i> Editar</button>
+            <button class="btn btn-danger btn-sm" @click="deleteZone(z)"><i class="ph ph-trash"></i></button>
+          </div>
+        </div>
+      </template>
+      <div style="padding:20px;text-align:center;color:var(--muted);font-size:14px;" x-show="!loading.zones && deliveryZones.length === 0">
+        Nenhuma zona cadastrada. O frete global das configurações será usado como fallback.
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-overlay" x-show="zoneModal" @click.self="zoneModal = false" style="display:none;" x-transition>
+    <div class="modal" style="max-width:520px;">
+      <div class="modal-header">
+        <h3 x-text="editingZone.id ? 'Editar zona' : 'Nova zona'"></h3>
+        <button @click="zoneModal = false"><i class="ph ph-x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Nome da zona</label>
+          <input class="form-input" type="text" maxlength="80" x-model="editingZone.name" placeholder="Ex: Centro, Zona Norte…" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Taxa de entrega (R$)</label>
+            <input class="form-input" type="number" step="0.01" min="0" x-model="editingZone.fee" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Frete grátis acima de (R$)</label>
+            <input class="form-input" type="number" step="0.01" min="0" x-model="editingZone.free_delivery_min" placeholder="0 = sem mínimo" />
+          </div>
+        </div>
+        <div class="form-group" x-show="editingZone.id">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+            <button type="button" class="toggle" :class="editingZone.active ? 'on' : ''"
+                    @click="editingZone.active = !editingZone.active"></button>
+            <span style="font-size:13px;">Zona ativa</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Bairros atendidos <span style="color:var(--muted);font-weight:400;">(um por linha)</span></label>
+          <textarea class="form-input" rows="6" x-model="editingZone.neighborhoods"
+                    placeholder="Jardim das Rosas&#10;Centro&#10;Vila Nova" style="resize:vertical;font-size:13px;"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" @click="zoneModal = false">Cancelar</button>
+        <button class="btn btn-primary" :disabled="saving.zone" @click="saveZone()">
+          <i class="ph ph-floppy-disk"></i>
+          <span x-text="saving.zone ? 'Salvando…' : 'Salvar'"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

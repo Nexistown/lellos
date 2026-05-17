@@ -112,3 +112,18 @@ class ProductEdgeCombo(BaseModel):
 
 class ProductEdgesReplace(BaseModel):
     combos: list[ProductEdgeCombo] = Field(default_factory=list, max_length=200)
+
+
+class DeliveryZoneWrite(BaseModel):
+    name: str = Field(min_length=2, max_length=80)
+    fee: Decimal = Field(ge=0, max_digits=8, decimal_places=2)
+    free_delivery_min: Decimal = Field(default=Decimal("0"), ge=0, max_digits=10, decimal_places=2)
+    neighborhoods: list[str] = Field(default_factory=list, max_length=200)
+
+
+class DeliveryZonePatch(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=80)
+    fee: Decimal | None = Field(default=None, ge=0, max_digits=8, decimal_places=2)
+    free_delivery_min: Decimal | None = Field(default=None, ge=0, max_digits=10, decimal_places=2)
+    active: bool | None = None
+    neighborhoods: list[str] | None = None

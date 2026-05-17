@@ -53,7 +53,11 @@ function app() {
   const STORE_CONFIG = _readStoreConfig();
   const firstKey = Object.keys(MENU_DATA)[0] || '';
   const persistedCart = _readStorage(STORAGE_KEYS.cart, []);
-  const persistedCustomer = _readStorage(STORAGE_KEYS.customer, { name: '', phone: '' });
+  const persistedCustomer = _readStorage(STORAGE_KEYS.customer, {
+    name: '', phone: '',
+    cep: '', street: '', number: '', complement: '',
+    neighborhood: '', city: '', state: '',
+  });
 
   return {
     // ── State ──────────────────────────────
@@ -83,8 +87,17 @@ function app() {
     edgesByProduct: EDGES_BY_PRODUCT,
 
     // checkout
-    customerName:  persistedCustomer?.name || '',
-    customerPhone: persistedCustomer?.phone || '',
+    customerName:         persistedCustomer?.name || '',
+    customerPhone:        persistedCustomer?.phone || '',
+    customerCep:          persistedCustomer?.cep || '',
+    customerStreet:       persistedCustomer?.street || '',
+    customerNumber:       persistedCustomer?.number || '',
+    customerComplement:   persistedCustomer?.complement || '',
+    customerNeighborhood: persistedCustomer?.neighborhood || '',
+    customerCity:         persistedCustomer?.city || '',
+    customerState:        persistedCustomer?.state || '',
+    cepLoading:           false,
+    deliveryZones:        [],
     mercadoPagoUrl: 'https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=SEU_ID_AQUI',
 
     // dialog
@@ -109,13 +122,21 @@ function app() {
       if (r) r(value);
     },
 
-    init() {
+    async init() {
       this.$watch('cart', v => _writeStorage(STORAGE_KEYS.cart, v));
       const persistCustomer = () => _writeStorage(STORAGE_KEYS.customer, {
         name: this.customerName, phone: this.customerPhone,
+        cep: this.customerCep, street: this.customerStreet,
+        number: this.customerNumber, complement: this.customerComplement,
+        neighborhood: this.customerNeighborhood, city: this.customerCity,
+        state: this.customerState,
       });
-      this.$watch('customerName', persistCustomer);
-      this.$watch('customerPhone', persistCustomer);
+      ['customerName','customerPhone','customerCep','customerStreet','customerNumber',
+       'customerComplement','customerNeighborhood','customerCity','customerState']
+        .forEach(k => this.$watch(k, persistCustomer));
+      try {
+        this.deliveryZones = await fetch('/api/delivery-zones').then(r => r.json());
+      } catch {}
       const resetEdge = () => {
         if (!this.availableEdgeIds.includes(Number(this.selectedEdgeId))) {
           this.selectedEdgeId = null;
@@ -140,6 +161,17 @@ function app() {
     get cartSubtotal() { return this.cart.reduce((s, i) => s + i.price * i.qty, 0); },
     get deliveryFee() {
       if (this.cartSubtotal <= 0) return 0;
+      const n = (this.customerNeighborhood || '').trim().toLowerCase();
+      if (n && this.deliveryZones.length > 0) {
+        const zone = this.deliveryZones.find(z =>
+          z.active && (z.neighborhoods || []).some(nb => nb.toLowerCase() === n)
+        );
+        if (zone) {
+          const freeMin = Number(zone.free_delivery_min || 0);
+          if (freeMin > 0 && this.cartSubtotal >= freeMin) return 0;
+          return Number(zone.fee || 0);
+        }
+      }
       if (this.freeDeliveryMin > 0 && this.cartSubtotal >= this.freeDeliveryMin) return 0;
       return this.deliveryFeeRaw;
     },
@@ -209,7 +241,13 @@ function app() {
     },
     get canCheckout() {
       return this.customerName.trim().length > 2 &&
-             this.customerPhone.replace(/\D/g, '').length >= 10;
+             this.customerPhone.replace(/\D/g, '').length >= 10 &&
+             this.customerCep.replace(/\D/g, '').length === 8 &&
+             this.customerStreet.trim().length > 0 &&
+             this.customerNumber.trim().length > 0 &&
+             this.customerNeighborhood.trim().length > 0 &&
+             this.customerCity.trim().length > 0 &&
+             this.customerState.trim().length === 2;
     },
 
     // ── Methods ─────────────────────────────
@@ -280,6 +318,15 @@ function app() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             customer: { name: this.customerName, phone: this.customerPhone },
+            address: {
+              cep: this.customerCep.replace(/\D/g, ''),
+              street: this.customerStreet,
+              number: this.customerNumber,
+              complement: this.customerComplement || null,
+              neighborhood: this.customerNeighborhood,
+              city: this.customerCity,
+              state: this.customerState.toUpperCase(),
+            },
             items,
           }),
         });
@@ -311,6 +358,27 @@ function app() {
       if      (v.length <= 2) this.customerPhone = v;
       else if (v.length <= 7) this.customerPhone = `(${v.slice(0,2)}) ${v.slice(2)}`;
       else                    this.customerPhone = `(${v.slice(0,2)}) ${v.slice(2,7)}-${v.slice(7)}`;
+    },
+
+    formatCep(e) {
+      const digits = e.target.value.replace(/\D/g, '').slice(0, 8);
+      this.customerCep = digits;
+      if (digits.length === 8) this.fillCep();
+    },
+
+    async fillCep() {
+      const cep = this.customerCep.replace(/\D/g, '');
+      if (cep.length !== 8) return;
+      this.cepLoading = true;
+      try {
+        const res = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+        const d = await res.json();
+        if (d.erro) return;
+        if (d.logradouro) this.customerStreet = d.logradouro;
+        if (d.bairro)     this.customerNeighborhood = d.bairro;
+        if (d.localidade) this.customerCity = d.localidade;
+        if (d.uf)         this.customerState = d.uf;
+      } catch {} finally { this.cepLoading = false; }
     },
 
     // ── Helpers ─────────────────────────────

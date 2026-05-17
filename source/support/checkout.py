@@ -5,9 +5,10 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from fastapi import HTTPException
 
-from source.app.schemas.checkout import CheckoutItem, CheckoutPayload
+from source.app.schemas.checkout import CheckoutAddress, CheckoutItem, CheckoutPayload
 from source.models.category import Category
 from source.models.customer import Customer
+from source.models.delivery_zone import DeliveryZoneNeighborhood
 from source.models.order import Order
 from source.models.order_item import OrderItem
 from source.models.pizza_edge import PizzaEdge
@@ -48,13 +49,14 @@ class Checkout:
         await self._ensure_store_open()
         self.priced = [await self._price_item(it) for it in self._payload.items]
         subtotal = self._money(sum((p.subtotal for p in self.priced), Decimal("0")))
-        delivery_fee = await self._calc_delivery_fee(subtotal)
+        address = self._payload.address
+        delivery_fee = await self._calc_delivery_fee(subtotal, address.neighborhood)
         total = self._money(subtotal + delivery_fee)
 
         customer_id = await self._upsert_customer(
-            self._payload.customer.name, self._payload.customer.phone
+            self._payload.customer.name, self._payload.customer.phone, address
         )
-        order_id = await self._persist_order(customer_id, subtotal, delivery_fee, total)
+        order_id = await self._persist_order(customer_id, subtotal, delivery_fee, total, address)
         await self._persist_items(order_id)
 
         self.result = CheckoutResult(
@@ -83,7 +85,20 @@ class Checkout:
             )
 
     @staticmethod
-    async def _calc_delivery_fee(subtotal: Decimal) -> Decimal:
+    async def _calc_delivery_fee(subtotal: Decimal, neighborhood: str) -> Decimal:
+        zone_row = await DeliveryZoneNeighborhood().find(
+            "LOWER(name) = LOWER(:n)", n=neighborhood.strip()
+        ).fetch()
+
+        if zone_row is not None:
+            from source.models.delivery_zone import DeliveryZone
+            zone = await DeliveryZone().find("id = :id AND active = 1", id=zone_row.zone_id).fetch()
+            if zone is not None:
+                free_min = Checkout._money(str(zone.free_delivery_min or "0"))
+                if free_min > 0 and subtotal >= free_min:
+                    return Checkout._money("0")
+                return Checkout._money(str(zone.fee))
+
         raw = await Setting().find_setting("delivery_fee", "0")
         try:
             fee = Checkout._money(raw or "0")
@@ -245,16 +260,29 @@ class Checkout:
         )
 
     @staticmethod
-    async def _upsert_customer(name: str, phone: str) -> int:
+    async def _upsert_customer(name: str, phone: str, address: CheckoutAddress) -> int:
         existing = await Customer().find("phone = :p", p=phone).fetch()
         if existing is not None:
-            if existing.name != name:
-                existing.name = name
-                await existing.save()
+            existing.name = name
+            existing.cep = address.cep
+            existing.street = address.street
+            existing.number = address.number
+            existing.complement = address.complement
+            existing.neighborhood = address.neighborhood
+            existing.city = address.city
+            existing.state = address.state
+            await existing.save()
             return existing.id
         customer = Customer()
         customer.name = name
         customer.phone = phone
+        customer.cep = address.cep
+        customer.street = address.street
+        customer.number = address.number
+        customer.complement = address.complement
+        customer.neighborhood = address.neighborhood
+        customer.city = address.city
+        customer.state = address.state
         saved = await customer.save()
         return saved.id
 
@@ -264,6 +292,7 @@ class Checkout:
         subtotal: Decimal,
         delivery_fee: Decimal,
         total: Decimal,
+        address: CheckoutAddress,
     ) -> int:
         order = Order()
         order.customer_id = customer_id
@@ -271,6 +300,13 @@ class Checkout:
         order.subtotal = str(subtotal)
         order.delivery_fee = str(delivery_fee)
         order.total = str(total)
+        order.cep = address.cep
+        order.street = address.street
+        order.number = address.number
+        order.complement = address.complement
+        order.neighborhood = address.neighborhood
+        order.city = address.city
+        order.state = address.state
         saved = await order.save()
         return saved.id
 

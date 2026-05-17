@@ -25,6 +25,7 @@ async def lifespan(app: FastAPI):
     await driver.disconnect()
     _log.info("pool encerrado")
 
+from source.app.admin.delivery_zones import DeliveryZones
 from source.app.admin.login import Login
 from source.app.admin.business_hours import BusinessHours
 from source.app.admin.categories import Categories
@@ -36,6 +37,7 @@ from source.app.admin.products import ProductsAdmin
 from source.app.admin.report import Report
 from source.app.admin.settings import Settings
 from source.app.admin.summary import SummaryController
+from source.app.delivery_zones import DeliveryZonesPublic
 from source.app.products import Products
 from source.app.web import Web
 from source.app.webhook import Webhook
@@ -65,6 +67,9 @@ app.add_api_route("/checkout", web.checkout, methods=["POST"], status_code=201)
 products = Products()
 app.add_api_route("/api/products", products.index, methods=["GET"])
 
+delivery_zones_public = DeliveryZonesPublic()
+app.add_api_route("/api/delivery-zones", delivery_zones_public.index, methods=["GET"])
+
 # --- WEBHOOK ---
 webhook = Webhook()
 app.add_api_route("/webhook/mercadopago", webhook.mercadopago, methods=["POST"])
@@ -82,6 +87,7 @@ admin_categories = Categories()
 admin_pizza_sizes = PizzaSizes()
 admin_pizza_edges = PizzaEdges()
 admin_product_edges = ProductEdges()
+admin_delivery_zones = DeliveryZones()
 
 app.add_api_route("/admin/login", login.show, methods=["GET"])
 app.add_api_route("/admin/login", login.login, methods=["POST"])
@@ -131,5 +137,10 @@ admin_router.add_api_route("/api/pizza-edges/{id}", admin_pizza_edges.destroy, m
 
 admin_router.add_api_route("/api/products/{id}/edges", admin_product_edges.index, methods=["GET"])
 admin_router.add_api_route("/api/products/{id}/edges", admin_product_edges.replace, methods=["PUT"])
+
+admin_router.add_api_route("/api/delivery-zones", admin_delivery_zones.index, methods=["GET"])
+admin_router.add_api_route("/api/delivery-zones", admin_delivery_zones.store, methods=["POST"], status_code=201)
+admin_router.add_api_route("/api/delivery-zones/{id}", admin_delivery_zones.update, methods=["PATCH"])
+admin_router.add_api_route("/api/delivery-zones/{id}", admin_delivery_zones.destroy, methods=["DELETE"], status_code=204)
 
 app.include_router(admin_router, prefix="/admin")
