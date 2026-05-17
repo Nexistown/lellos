@@ -52,7 +52,7 @@ services:
       DATA_LAYER_PASSWORD: ${DATA_LAYER_PASSWORD}
       SESSION_SECRET_KEY: ${SESSION_SECRET_KEY}
     volumes:
-      - uploads:/app/shared/assets/uploads
+      - uploads:/app/storage/images
     deploy:
       resources:
         limits:
