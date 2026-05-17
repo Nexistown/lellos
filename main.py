@@ -1,6 +1,10 @@
 import os
 
 from fastapi import FastAPI, Depends, APIRouter
+
+from source.support.logger import Logger
+
+Logger.setup()
 from starlette.middleware.httpsredirect import HTTPSRedirectMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.staticfiles import StaticFiles
