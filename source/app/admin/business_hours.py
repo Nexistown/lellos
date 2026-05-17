@@ -28,11 +28,20 @@ class BusinessHours(Controller):
         return await self.index(request)
 
     @staticmethod
+    def _fmt_time(val) -> str | None:
+        if val is None:
+            return None
+        parts = str(val).split(":")
+        if len(parts) < 2:
+            return None
+        return f"{int(parts[0]):02d}:{parts[1]}"
+
+    @staticmethod
     def _serialize(row: dict) -> dict:
         return {
             "id": row.get("id"),
             "weekday": int(row["weekday"]),
             "open": bool(row["open"]),
-            "opens_at": str(row["opens_at"]) if row.get("opens_at") is not None else None,
-            "closes_at": str(row["closes_at"]) if row.get("closes_at") is not None else None,
+            "opens_at": BusinessHours._fmt_time(row.get("opens_at")),
+            "closes_at": BusinessHours._fmt_time(row.get("closes_at")),
         }
