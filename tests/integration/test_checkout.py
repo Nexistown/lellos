@@ -7,11 +7,21 @@ from source.models.order_item import OrderItem
 
 pytestmark = pytest.mark.integration
 
+DEFAULT_ADDRESS = {
+    "cep": "64000000",
+    "street": "Rua Teste",
+    "number": "1",
+    "neighborhood": "Centro",
+    "city": "Teresina",
+    "state": "PI",
+}
+
 
 async def test_checkout_simple_unit_product(client, make_product):
     p = await make_product(slug="bebidas", name="Coca", unit_price="10.00")
     payload = {
         "customer": {"name": "Foo", "phone": "11987654321"},
+        "address": DEFAULT_ADDRESS,
         "items": [{"product_id": p.id, "qty": 2}],
     }
     resp = await client.post("/checkout", json=payload)
@@ -34,6 +44,7 @@ async def test_checkout_pizza_size_pricing(client, make_product):
         "/checkout",
         json={
             "customer": {"name": "Foo", "phone": "11987654321"},
+            "address": DEFAULT_ADDRESS,
             "items": [{"product_id": p.id, "qty": 1, "size_key": "G"}],
         },
     )
@@ -49,6 +60,7 @@ async def test_checkout_meio_a_meio_uses_max_base(client, make_product):
         "/checkout",
         json={
             "customer": {"name": "Foo", "phone": "11987654321"},
+            "address": DEFAULT_ADDRESS,
             "items": [
                 {
                     "product_id": a.id,
@@ -70,6 +82,7 @@ async def test_checkout_pizza_without_size_rejected(client, make_product):
         "/checkout",
         json={
             "customer": {"name": "Foo", "phone": "11987654321"},
+            "address": DEFAULT_ADDRESS,
             "items": [{"product_id": p.id, "qty": 1}],
         },
     )
@@ -81,6 +94,7 @@ async def test_checkout_invalid_product(client, seed_baseline):
         "/checkout",
         json={
             "customer": {"name": "Foo", "phone": "11987654321"},
+            "address": DEFAULT_ADDRESS,
             "items": [{"product_id": 9999, "qty": 1}],
         },
     )
@@ -101,6 +115,7 @@ async def test_checkout_size_on_unit_product_rejected(client, make_product):
         "/checkout",
         json={
             "customer": {"name": "Foo", "phone": "11987654321"},
+            "address": DEFAULT_ADDRESS,
             "items": [{"product_id": p.id, "qty": 1, "size_key": "P"}],
         },
     )
@@ -121,6 +136,7 @@ async def test_checkout_store_closed(client, make_product, seed_baseline):
         "/checkout",
         json={
             "customer": {"name": "Foo", "phone": "11987654321"},
+            "address": DEFAULT_ADDRESS,
             "items": [{"product_id": p.id, "qty": 1}],
         },
     )
