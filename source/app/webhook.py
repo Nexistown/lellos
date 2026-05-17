@@ -1,5 +1,4 @@
 import json
-import logging
 from datetime import datetime
 from decimal import Decimal
 
@@ -11,8 +10,6 @@ from source.models.payment import Payment
 from source.support.mercadopago import MercadoPago, MercadoPagoError
 from source.support.telegram import Telegram, TelegramError
 
-logger = logging.getLogger(__name__)
-
 
 class Webhook(Controller):
     async def mercadopago(self, request: Request):
@@ -21,28 +18,36 @@ class Webhook(Controller):
 
         payment_id = self._extract_payment_id(query, body)
         if not payment_id:
+            self.logger.warning("webhook mp recebido sem payment_id body=%s query=%s", body, query)
             return {"ok": True, "ignored": "no payment id"}
 
+        self.logger.info("webhook mp recebido payment_id=%s", payment_id)
         await self._verify_signature(request, payment_id)
 
         try:
             mp = await (await MercadoPago.create()).get_payment(payment_id)
         except MercadoPagoError as e:
-            logger.error("falha ao buscar pagamento %s: %s", payment_id, e)
+            self.logger.error("falha ao buscar pagamento %s: %s", payment_id, e)
             raise HTTPException(status_code=502, detail="mp api error")
 
         payment = mp.callback()
         external_reference = payment.get("external_reference")
         if not external_reference or not str(external_reference).isdigit():
+            self.logger.warning("payment_id=%s sem external_reference valido", payment_id)
             return {"ok": True, "ignored": "no external_reference"}
         order_id = int(external_reference)
 
         order = await Order().find("id = :id", id=order_id).fetch()
         if order is None:
+            self.logger.warning("payment_id=%s order_id=%s nao encontrado", payment_id, order_id)
             return {"ok": True, "ignored": f"order {order_id} not found"}
 
         local_payment_status, local_order_status = MercadoPago.map_payment_status(
             payment.get("status", "")
+        )
+        self.logger.info(
+            "payment_id=%s order_id=%s mp_status=%s local_status=%s order_atual=%s",
+            payment_id, order_id, payment.get("status"), local_payment_status, order.status,
         )
         amount = Decimal(str(payment.get("transaction_amount") or order.total))
         paid_at = self._parse_paid_at(payment.get("date_approved"))
@@ -64,12 +69,16 @@ class Webhook(Controller):
                 amount=amount,
                 payment_status=local_payment_status,
             )
+        elif local_order_status:
+            self.logger.info(
+                "order_id=%s status ja era %s — notificacao ignorada",
+                order_id, local_order_status,
+            )
 
         return {"ok": True, "order_id": order_id, "payment_status": local_payment_status}
 
-    @staticmethod
     async def _notify_admin_payment(
-        *, order_id: int, amount: Decimal, payment_status: str
+        self, *, order_id: int, amount: Decimal, payment_status: str
     ) -> None:
         if payment_status == "approved":
             text = Telegram.payment_approved(order_id=order_id, amount=amount)
@@ -78,29 +87,22 @@ class Webhook(Controller):
                 order_id=order_id, amount=amount, status=payment_status
             )
         else:
+            self.logger.info("order_id=%s status=%s nao dispara notificacao", order_id, payment_status)
             return
 
         try:
             tg = await Telegram.create()
             await tg.send_message(text)
+            self.logger.info("telegram enviado order_id=%s status=%s", order_id, payment_status)
         except TelegramError as e:
-            logger.warning("telegram webhook nao enviado (config): %s", e)
+            self.logger.warning("telegram nao enviado (config ausente) order_id=%s: %s", order_id, e)
         except Exception as e:
-            logger.exception("telegram webhook falhou: %s", e)
+            self.logger.exception("telegram falhou order_id=%s: %s", order_id, e)
 
-    @staticmethod
-    async def _read_json(request: Request) -> dict:
-        body_bytes = await request.body()
-        try:
-            return json.loads(body_bytes) if body_bytes else {}
-        except json.JSONDecodeError:
-            return {}
-
-    @staticmethod
-    async def _verify_signature(request: Request, payment_id: str) -> None:
+    async def _verify_signature(self, request: Request, payment_id: str) -> None:
         secret = await MercadoPago.webhook_secret()
         if not secret:
-            logger.warning("mp webhook sem secret configurado — assinatura não validada")
+            self.logger.warning("mp webhook sem secret configurado — assinatura nao validada")
             return
         ok = MercadoPago.validate_signature(
             secret=secret,
@@ -109,7 +111,16 @@ class Webhook(Controller):
             data_id=payment_id,
         )
         if not ok:
+            self.logger.warning("assinatura invalida payment_id=%s", payment_id)
             raise HTTPException(status_code=401, detail="invalid signature")
+
+    @staticmethod
+    async def _read_json(request: Request) -> dict:
+        body_bytes = await request.body()
+        try:
+            return json.loads(body_bytes) if body_bytes else {}
+        except json.JSONDecodeError:
+            return {}
 
     @staticmethod
     def _extract_payment_id(query: dict, body: dict) -> str | None:
