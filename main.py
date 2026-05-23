@@ -3,7 +3,6 @@ from contextlib import asynccontextmanager
 
 from datalayer import Connection
 from fastapi import FastAPI, Depends, APIRouter
-from starlette.middleware.httpsredirect import HTTPSRedirectMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.staticfiles import StaticFiles
 
@@ -38,6 +37,7 @@ from source.app.admin.report import Report
 from source.app.admin.settings import Settings
 from source.app.admin.summary import SummaryController
 from source.app.delivery_zones import DeliveryZonesPublic
+from source.app.health import Health
 from source.app.products import Products
 from source.app.web import Web
 from source.app.webhook import Webhook
@@ -48,14 +48,16 @@ from source.core.security import SecurityHeadersMiddleware, verify_csrf
 app = FastAPI(lifespan=lifespan)
 
 app.add_middleware(SecurityHeadersMiddleware)
-if os.getenv("APP_ENV") == "production":
-    app.add_middleware(HTTPSRedirectMiddleware)
+# HTTPS redirect handled at proxy level (Fly.io force_https / Caddy) — not in-app
 app.add_middleware(SessionMiddleware, secret_key=CONF_SESSION_SECRET_KEY)
 
 app.mount("/shared/assets", StaticFiles(directory="shared/assets"), name="shared.assets")
 app.mount("/storage/images", StaticFiles(directory="storage/images"), name="storage.images")
 app.mount("/web/assets", StaticFiles(directory="themes/web/assets"), name="web.assets")
 app.mount("/admin/assets", StaticFiles(directory="themes/admin/assets"), name="admin.assets")
+
+# --- INFRA ---
+app.add_api_route("/healthz", Health.check, methods=["GET"])
 
 # --- WEB ---
 web = Web()
