@@ -1,5 +1,8 @@
 # Deploy — Oracle Cloud Always Free (AMD Micro)
 
+> ⚠️ **Deploy ativo migrado para Fly.io** (maio/2026). Este documento é referência histórica do fluxo anterior em VPS Oracle.
+> Para o fluxo atual, consulte [`docs/fly-setup.md`](./fly-setup.md).
+
 Guia passo a passo para subir o app (FastAPI + MariaDB) em uma VM **VM.Standard.E2.1.Micro** (1 GB RAM / 1/8 OCPU, x86-64) do plano Always Free da Oracle Cloud, com Cloudflare na frente.
 
 > Stack mínima: `docker compose` + Caddy + GitHub Container Registry. Sem painel (Coolify não cabe em 1 GB).

@@ -117,10 +117,37 @@ flyctl deploy --remote-only
 ```bash
 flyctl status --app lellos          # status das máquinas
 flyctl logs --app lellos            # logs em tempo real
-flyctl ssh console --app lellos     # shell no container
+flyctl ssh console --app lellos     # shell no container (sem gerenciar chaves)
 flyctl volumes list --app lellos    # ver volumes
 flyctl machine list --app lellos-db # ver máquina do banco
 ```
+
+## Acesso ao banco de dados
+
+### Via shell do container (rede privada)
+
+```bash
+flyctl ssh console --app lellos
+mysql -h lellos-db.internal -u app -p lellos
+```
+
+### Via túnel local (TablePlus / DBeaver / Sequel Pro)
+
+```bash
+# abre túnel localhost:3306 → lellos-db:3306
+flyctl proxy 3306:3306 --app lellos-db
+```
+
+Com o túnel aberto, conectar qualquer cliente MySQL em:
+
+| Campo | Valor |
+|---|---|
+| Host | `127.0.0.1` |
+| Porta | `3306` |
+| Usuário | `app` |
+| Banco | `lellos` |
+
+> Autenticação via `flyctl` — sem gerenciar chaves SSH ou expor porta pública do banco.
 
 ## Rollback
 
