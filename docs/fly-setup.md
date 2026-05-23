@@ -83,7 +83,7 @@ Migrations rodam automaticamente no entrypoint.
 ```bash
 flyctl ssh console --app lellos
 # dentro do container:
-python scripts/create_admin.py
+/app/.venv/bin/python -m scripts.create_admin
 ```
 
 ## 7. Domínio customizado
