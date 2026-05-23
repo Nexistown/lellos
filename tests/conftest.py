@@ -272,7 +272,7 @@ async def client(db):
     import httpx
     from main import app
 
-    transport = httpx.ASGITransport(app=app)
+    transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 123))
     async with httpx.AsyncClient(
         transport=transport, base_url="http://test", follow_redirects=False
     ) as c:
