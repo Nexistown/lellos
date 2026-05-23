@@ -6,6 +6,7 @@ from pydantic import BaseModel
 from source.boot.config import CONF_SESSION_COOKIE, CONF_SESSION_MAX_AGE
 from source.boot.helpers import redirect, get_flashed_messages, passwd, passwd_verify, is_password_valid
 from source.core.controller import Controller
+from source.core.limiter import limiter
 from source.core.security import get_csrf_token, verify_csrf_form
 from source.models.auth import Auth
 
@@ -26,6 +27,7 @@ class Login(Controller):
             "csrf_token": get_csrf_token(request),
         })
 
+    @limiter.limit("5/minute")
     async def login(
             self,
             request: Request,

@@ -2,7 +2,10 @@ import os
 from contextlib import asynccontextmanager
 
 from datalayer import Connection
-from fastapi import FastAPI, Depends, APIRouter
+from fastapi import FastAPI, Depends, APIRouter, Request
+from fastapi.responses import RedirectResponse
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.staticfiles import StaticFiles
 
@@ -42,10 +45,13 @@ from source.app.products import Products
 from source.app.web import Web
 from source.app.webhook import Webhook
 from source.boot.config import CONF_SESSION_SECRET_KEY
+from source.core.limiter import limiter
 from source.core.middlewares import auth_middleware
 from source.core.security import SecurityHeadersMiddleware, verify_csrf
 
 app = FastAPI(lifespan=lifespan)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 app.add_middleware(SecurityHeadersMiddleware)
 # HTTPS redirect handled at proxy level (Fly.io force_https / Caddy) — not in-app
