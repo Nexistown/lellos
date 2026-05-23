@@ -3,7 +3,6 @@ from contextlib import asynccontextmanager
 
 from datalayer import Connection
 from fastapi import FastAPI, Depends, APIRouter
-from starlette.middleware.httpsredirect import HTTPSRedirectMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.staticfiles import StaticFiles
 
@@ -49,8 +48,7 @@ from source.core.security import SecurityHeadersMiddleware, verify_csrf
 app = FastAPI(lifespan=lifespan)
 
 app.add_middleware(SecurityHeadersMiddleware)
-if os.getenv("APP_ENV") == "production":
-    app.add_middleware(HTTPSRedirectMiddleware)
+# HTTPS redirect handled at proxy level (Fly.io force_https / Caddy) — not in-app
 app.add_middleware(SessionMiddleware, secret_key=CONF_SESSION_SECRET_KEY)
 
 app.mount("/shared/assets", StaticFiles(directory="shared/assets"), name="shared.assets")
