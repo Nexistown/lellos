@@ -1,0 +1,40 @@
+app = "lellos"
+primary_region = "gru"
+
+[build]
+
+[deploy]
+strategy = "rolling"
+
+[env]
+APP_ENV = "production"
+DATA_LAYER_DRIVER = "mariadb"
+DATA_LAYER_HOST = "lellos-db.internal"
+DATA_LAYER_PORT = "3306"
+
+[http_service]
+internal_port = 8000
+force_https = true
+auto_stop_machines = "stop"
+min_machines_running = 1
+
+  [http_service.concurrency]
+  type = "requests"
+  hard_limit = 25
+  soft_limit = 20
+
+[[http_service.checks]]
+interval = "30s"
+timeout = "5s"
+grace_period = "15s"
+method = "GET"
+path = "/healthz"
+
+[[vm]]
+memory = "256mb"
+cpu_kind = "shared"
+cpus = 1
+
+[[mounts]]
+source = "uploads"
+destination = "/app/storage/images"

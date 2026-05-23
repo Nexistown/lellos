@@ -158,7 +158,7 @@ Auditoria explícita de cada vetor antes de prod.
   - Migrations executadas como step pré-deploy contra DB de prod
 - [ ] Estratégia de backup do MariaDB (cron + dump para storage externo)
 - [x] Variáveis de ambiente via secret manager (GitHub Secrets / Doppler / Vault)
-- [ ] Healthcheck do app exposto (ex.: `GET /healthz`) e configurado no proxy
+- [x] Healthcheck do app exposto (`GET /healthz`) — verifica DB, retorna 200/503; configurado no `compose.prod.yml`
 
 ---
 
@@ -169,6 +169,7 @@ Auditoria explícita de cada vetor antes de prod.
 - [ ] Dashboard de logs (Grafana Loki, ou simples `docker logs` + `journalctl`)
 - [ ] Métricas básicas: requests/s, latência, erros (Prometheus + Grafana opcional)
 - [ ] Alertas: app down, taxa de erro > 5%, falha repetida no webhook MP
+- [ ] Monitoramento externo com UptimeRobot (free tier) apontando para `GET /healthz` — alerta por email/Telegram se status != 200
 
 ---
 
