@@ -1,0 +1,13 @@
+app = "lellos-backup"
+primary_region = "gru"
+
+[build]
+dockerfile = "Dockerfile.backup"
+
+[deploy]
+schedule = "daily"
+
+[env]
+DATA_LAYER_HOST = "lellos-db.internal"
+DATA_LAYER_PORT = "3306"
+DATA_LAYER_DATABASE = "lellos"
