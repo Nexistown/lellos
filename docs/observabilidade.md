@@ -1,13 +1,14 @@
 # Observabilidade
 
-## Stack atual
+## Stack
 
 | Ferramenta | Função | Custo |
 |---|---|---|
 | Betterstack Logtail | Logs estruturados em tempo real | Free |
-| UptimeRobot | Monitoramento externo + alerta de queda | Free |
+| Betterstack Uptime | Monitoramento externo + alerta de queda | Free |
 | Betterstack Alerts | Alerta em erros de aplicação | Free (email) |
 | Fly.io healthcheck | Reinicia container se `/healthz` falhar | Incluso |
+| Cloudflare | CDN + DDoS + DNS | Free |
 
 ---
 
@@ -30,34 +31,23 @@ message: "login"                 # tentativas de acesso admin
 1. Betterstack → **Alerts** → **New alert**
 2. Condição: `level = error`
 3. Threshold: 1 ocorrência em 5 min
-4. Notificação: email (free) ou Telegram (pago)
+4. Notificação: email (free)
 5. Salvar
 
 ---
 
-## UptimeRobot — monitoramento externo
+## Betterstack Uptime — monitoramento externo
 
-Monitora `GET /healthz` a cada 5 min e alerta se retornar != 200.
+Monitora `GET /healthz` a cada 3 min e alerta se retornar != 200.
 
 ### Setup (uma vez)
 
-1. Criar conta em https://uptimerobot.com (free)
-2. **Add New Monitor**
-   - Type: `HTTP(s)`
-   - Friendly name: `Lello's`
-   - URL: `https://lellosesfiharia.com.br/healthz`
-   - Monitoring interval: `5 minutes`
-3. **Alert Contacts** → adicionar email ou Telegram
-
-### Integração com Telegram (recomendado)
-
-1. UptimeRobot → **My Settings** → **Alert Contacts** → **Add Alert Contact**
-2. Type: `Telegram`
-3. Bot Token: mesmo token do bot de pedidos **ou** criar bot separado via @BotFather
-4. Chat ID: ID do chat do admin
-5. Salvar e usar este contato no monitor
-
-> Usar bot separado evita misturar alertas de infra com notificações de pedidos.
+1. Betterstack → **Uptime** → **New monitor**
+2. URL: `https://lellosesfiharia.com.br/healthz`
+3. Name: `Lello's`
+4. Check frequency: `3 minutes`
+5. **Notifications** → adicionar email
+6. Salvar
 
 ---
 
@@ -82,8 +72,8 @@ Se o check falhar 3x consecutivas, Fly reinicia o container automaticamente.
 
 | Cenário | Detectado por |
 |---|---|
-| App crashou / não responde | UptimeRobot + Fly healthcheck |
-| Banco fora do ar | `/healthz` retorna 503 → UptimeRobot alerta |
-| Erro de aplicação (exception) | Betterstack alert `level=ERROR` |
+| App crashou / não responde | Betterstack Uptime + Fly healthcheck |
+| Banco fora do ar | `/healthz` retorna 503 → Betterstack Uptime alerta |
+| Erro de aplicação (exception) | Betterstack Alerts `level=ERROR` |
 | Deploy quebrado | Fly healthcheck bloqueia (não sobe máquina com check falhando) |
-| Lentidão / timeout | UptimeRobot (timeout configurável) |
+| Lentidão / timeout | Betterstack Uptime (timeout configurável) |
