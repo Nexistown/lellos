@@ -4,7 +4,7 @@ from fastapi import Request, Form, HTTPException
 from pydantic import BaseModel
 
 from source.boot.config import CONF_SESSION_COOKIE, CONF_SESSION_MAX_AGE
-from source.boot.helpers import redirect, get_flashed_messages, passwd, passwd_verify, is_password_valid
+from source.boot.helpers import redirect, get_flashed_messages, passwd, is_password_valid
 from source.core.controller import Controller
 from source.core.limiter import limiter
 from source.core.security import get_csrf_token, verify_csrf_form
@@ -12,7 +12,6 @@ from source.models.auth import Auth
 
 
 class ChangePasswordPayload(BaseModel):
-    current_password: str
     new_password: str
 
 
@@ -56,9 +55,6 @@ class Login(Controller):
         user = await Auth.user(request)
         if not user:
             raise HTTPException(status_code=401, detail="Não autenticado.")
-
-        if not passwd_verify(payload.current_password, user.password_hash):
-            raise HTTPException(status_code=400, detail="Senha atual incorreta.")
 
         valid, errors = is_password_valid(payload.new_password)
         if not valid:
