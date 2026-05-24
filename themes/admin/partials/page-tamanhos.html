@@ -50,22 +50,22 @@
       <div class="modal-body">
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">Sigla</label>
-            <input class="form-input" type="text" maxlength="4" x-model="editingSize.size_key" placeholder="P, M, G, GG…" />
+            <label for="size_key" class="form-label">Sigla</label>
+            <input id="size_key" class="form-input" type="text" maxlength="4" x-model="editingSize.size_key" placeholder="P, M, G, GG…" />
           </div>
           <div class="form-group">
-            <label class="form-label">Multiplicador</label>
-            <input class="form-input" type="number" step="0.01" min="0.01" x-model="editingSize.multiplier" />
+            <label for="size_multiplier" class="form-label">Multiplicador</label>
+            <input id="size_multiplier" class="form-input" type="number" step="0.01" min="0.01" x-model="editingSize.multiplier" />
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Descrição</label>
-          <input class="form-input" type="text" maxlength="20" x-model="editingSize.label" placeholder="Pequena (4 fatias)" />
+          <label for="size_label" class="form-label">Descrição</label>
+          <input id="size_label" class="form-input" type="text" maxlength="20" x-model="editingSize.label" placeholder="Pequena (4 fatias)" />
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label">Ordem</label>
-            <input class="form-input" type="number" min="0" x-model="editingSize.sort_order" />
+            <label for="size_sort_order" class="form-label">Ordem</label>
+            <input id="size_sort_order" class="form-input" type="number" min="0" x-model="editingSize.sort_order" />
           </div>
           <div class="form-group" style="display:flex;align-items:center;gap:10px;padding-top:24px;">
             <button type="button" class="toggle" :class="editingSize.allow_half ? 'on' : ''"

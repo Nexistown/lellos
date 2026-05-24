@@ -63,7 +63,7 @@
         </div>
       </template>
     </div>
-    <button class="btn btn-ghost mt-12" :disabled="saving.hours" @click="saveHours()">
+    <button class="btn btn-ghost mt-24" :disabled="saving.hours" @click="saveHours()">
       <i class="ph ph-floppy-disk"></i>
       <span x-text="saving.hours ? 'Salvando…' : 'Salvar horários'"></span>
     </button>
@@ -73,16 +73,16 @@
     <h3><i class="ph ph-device-mobile"></i> Contato</h3>
     <div class="form-row">
       <div class="form-group">
-        <label class="form-label">WhatsApp</label>
-        <input class="form-input" type="tel"
+        <label for="config_whatsapp" class="form-label">WhatsApp</label>
+        <input id="config_whatsapp" class="form-input" type="tel"
                :value="formatPhone(settings.whatsapp)"
                @input="settings.whatsapp = formatPhone($event.target.value)"
                maxlength="15"
                placeholder="(11) 99999-9999" />
       </div>
       <div class="form-group">
-        <label class="form-label">Instagram</label>
-        <input class="form-input" type="text" x-model="settings.instagram" placeholder="@lellos.pizzaria" />
+        <label for="config_instagram" class="form-label">Instagram</label>
+        <input id="config_instagram" class="form-input" type="text" x-model="settings.instagram" placeholder="@lellos.pizzaria" />
       </div>
     </div>
   </div>
