@@ -12,6 +12,7 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-install-project --no-dev
 
+ARG APP_VERSION=dev
 COPY . .
 RUN uv sync --locked --no-dev
 
