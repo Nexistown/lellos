@@ -2,7 +2,7 @@ import os
 from contextlib import asynccontextmanager
 
 from datalayer import Connection
-from fastapi import FastAPI, Depends, APIRouter, Request
+from fastapi import FastAPI, Depends, APIRouter, Request, Form
 from fastapi.responses import RedirectResponse
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -97,8 +97,18 @@ admin_pizza_edges = PizzaEdges()
 admin_product_edges = ProductEdges()
 admin_delivery_zones = DeliveryZones()
 
+@limiter.limit("5/minute")
+async def _admin_login_post(
+    request: Request,
+    email: str = Form(...),
+    password: str = Form(...),
+    csrf_token: str = Form(""),
+):
+    return await login.login(request, email, password, csrf_token)
+
+
 app.add_api_route("/admin/login", login.show, methods=["GET"])
-app.add_api_route("/admin/login", limiter.limit("5/minute")(login.login), methods=["POST"])
+app.add_api_route("/admin/login", _admin_login_post, methods=["POST"])
 app.add_api_route(
     "/admin/logout",
     login.logout,
