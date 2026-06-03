@@ -98,7 +98,7 @@ admin_product_edges = ProductEdges()
 admin_delivery_zones = DeliveryZones()
 
 app.add_api_route("/admin/login", login.show, methods=["GET"])
-app.add_api_route("/admin/login", login.login, methods=["POST"])
+app.add_api_route("/admin/login", limiter.limit("5/minute")(login.login), methods=["POST"])
 app.add_api_route(
     "/admin/logout",
     login.logout,
