@@ -1,11 +1,11 @@
 import os
+import time
+from collections import defaultdict
 from contextlib import asynccontextmanager
 
 from datalayer import Connection
 from fastapi import FastAPI, Depends, APIRouter, Request, Form
-from fastapi.responses import RedirectResponse
-from slowapi import _rate_limit_exceeded_handler
-from slowapi.errors import RateLimitExceeded
+from fastapi.responses import RedirectResponse, JSONResponse
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.staticfiles import StaticFiles
 
@@ -45,13 +45,12 @@ from source.app.products import Products
 from source.app.web import Web
 from source.app.webhook import Webhook
 from source.boot.config import CONF_SESSION_SECRET_KEY
-from source.core.limiter import limiter
 from source.core.middlewares import auth_middleware
 from source.core.security import SecurityHeadersMiddleware, verify_csrf
 
 app = FastAPI(lifespan=lifespan)
-app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+_login_attempts: defaultdict = defaultdict(list)
 
 app.add_middleware(SecurityHeadersMiddleware)
 # HTTPS redirect handled at proxy level (Fly.io force_https / Caddy) — not in-app
@@ -97,13 +96,20 @@ admin_pizza_edges = PizzaEdges()
 admin_product_edges = ProductEdges()
 admin_delivery_zones = DeliveryZones()
 
-@limiter.limit("5/minute")
 async def _admin_login_post(
     request: Request,
     email: str = Form(...),
     password: str = Form(...),
     csrf_token: str = Form(""),
 ):
+    ip = (request.headers.get("x-forwarded-for", "") or "").split(",")[0].strip() or (
+        request.client.host if request.client else "unknown"
+    )
+    now = time.monotonic()
+    attempts = [t for t in _login_attempts[ip] if now - t < 60]
+    if len(attempts) >= 5:
+        return JSONResponse({"detail": "Muitas tentativas. Tente novamente em 1 minuto."}, status_code=429)
+    _login_attempts[ip] = attempts + [now]
     return await login.login(request, email, password, csrf_token)
 
 
