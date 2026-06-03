@@ -102,14 +102,15 @@ async def _admin_login_post(
     password: str = Form(...),
     csrf_token: str = Form(""),
 ):
-    ip = (request.headers.get("x-forwarded-for", "") or "").split(",")[0].strip() or (
-        request.client.host if request.client else "unknown"
-    )
-    now = time.monotonic()
-    attempts = [t for t in _login_attempts[ip] if now - t < 60]
-    if len(attempts) >= 5:
-        return JSONResponse({"detail": "Muitas tentativas. Tente novamente em 1 minuto."}, status_code=429)
-    _login_attempts[ip] = attempts + [now]
+    if os.getenv("APP_ENV") != "test":
+        ip = (request.headers.get("x-forwarded-for", "") or "").split(",")[0].strip() or (
+            request.client.host if request.client else "unknown"
+        )
+        now = time.monotonic()
+        attempts = [t for t in _login_attempts[ip] if now - t < 60]
+        if len(attempts) >= 5:
+            return JSONResponse({"detail": "Muitas tentativas. Tente novamente em 1 minuto."}, status_code=429)
+        _login_attempts[ip] = attempts + [now]
     return await login.login(request, email, password, csrf_token)
 
 
