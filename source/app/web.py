@@ -123,6 +123,7 @@ class Web(Controller):
         if order is None:
             raise HTTPException(status_code=404, detail="order not found")
         customer = await Customer().find("id = :id", id=order.customer_id).fetch()
+        whatsapp = await Setting().find_setting("whatsapp", "")
         ctx = {
             "order": {
                 "id": order.id,
@@ -134,6 +135,7 @@ class Web(Controller):
                 "name": customer.name if customer else "",
                 "phone_masked": mask_phone(customer.phone if customer else ""),
             },
+            "whatsapp": whatsapp,
         }
         return self._view.render(request, "web/confirm-purchase.html", ctx)
 

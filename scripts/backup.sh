@@ -6,6 +6,16 @@ PORT="${DATA_LAYER_PORT:-3306}"
 DATE=$(date +%Y-%m-%d_%H-%M)
 FILENAME="lellos-${DATE}.sql.gz"
 
+echo "[cleanup] removendo sessões expiradas..."
+mysql \
+  -h "${HOST}" \
+  -P "${PORT}" \
+  -u "${DATA_LAYER_USER}" \
+  -p"${DATA_LAYER_PASSWORD}" \
+  "${DATA_LAYER_DATABASE}" \
+  -e "DELETE FROM sessions WHERE expires_at < NOW();"
+echo "[cleanup] sessões expiradas removidas"
+
 echo "[backup] iniciando dump: ${FILENAME}"
 
 mysqldump \

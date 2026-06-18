@@ -412,7 +412,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const waBtn = document.getElementById('whatsapp-btn');
   if (!waBtn) return;
   const orderId = waBtn.dataset.orderId || '';
-  const SUPPORT_PHONE = '5586999999999';
+  const SUPPORT_PHONE = waBtn.dataset.whatsapp || '';
+  if (!SUPPORT_PHONE) { waBtn.style.display = 'none'; return; }
   const msg = encodeURIComponent(`Olá, tive um problema com meu pedido #${orderId}`);
   waBtn.href = `https://wa.me/${SUPPORT_PHONE}?text=${msg}`;
 });
