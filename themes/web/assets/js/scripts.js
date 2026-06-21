@@ -412,8 +412,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const waBtn = document.getElementById('whatsapp-btn');
   if (!waBtn) return;
   const orderId = waBtn.dataset.orderId || '';
-  const SUPPORT_PHONE = waBtn.dataset.whatsapp || '';
-  if (!SUPPORT_PHONE) { waBtn.style.display = 'none'; return; }
+  const rawPhone = waBtn.dataset.whatsapp || '';
+  if (!rawPhone) { waBtn.style.display = 'none'; return; }
+  const digits = rawPhone.replace(/\D/g, '');
+  const SUPPORT_PHONE = digits.startsWith('55') ? digits : `55${digits}`;
   const msg = encodeURIComponent(`Olá, tive um problema com meu pedido #${orderId}`);
   waBtn.href = `https://wa.me/${SUPPORT_PHONE}?text=${msg}`;
 });
