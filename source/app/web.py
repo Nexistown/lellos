@@ -84,20 +84,28 @@ class Web(Controller):
 
         store_status = await StoreStatus.current()
 
+        from source.models.delivery_zone import DeliveryZone
+
         delivery_fee = transform_to_float(await Setting().find_setting("delivery_fee", "0"))
         free_delivery_min = transform_to_float(
             await Setting().find_setting("free_delivery_min", "0")
         )
+        has_zones = await DeliveryZone().find("active = 1").fetch() is not None
 
         if delivery_fee <= 0:
             delivery_banner = "Entrega grátis"
         else:
             fee_str = f"R$ {delivery_fee:.2f}".replace(".", ",")
+            fee_label = f"A partir de {fee_str}" if has_zones else f"Taxa de entrega: {fee_str}"
             if free_delivery_min > 0:
                 min_str = f"R$ {free_delivery_min:.2f}".replace(".", ",")
-                delivery_banner = f"Taxa: {fee_str} · Grátis acima de {min_str}"
+                delivery_banner = f"{fee_label} · Grátis acima de {min_str}"
+                if has_zones:
+                    delivery_banner += " · varia por bairro"
             else:
-                delivery_banner = f"Taxa de entrega: {fee_str}"
+                delivery_banner = fee_label
+                if has_zones:
+                    delivery_banner += " · varia por bairro"
 
         return self._view.render(
             request,

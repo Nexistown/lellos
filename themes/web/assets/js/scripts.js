@@ -186,6 +186,16 @@ function app() {
       return this.deliveryFeeRaw;
     },
     get cartTotal() { return this.cartSubtotal + this.deliveryFee; },
+    get hasActiveZones() {
+      return this.deliveryZones.some(z => z.active && (z.neighborhoods || []).length > 0);
+    },
+    get isNeighborhoodInZone() {
+      if (!this.customerNeighborhood) return false;
+      const n = this.customerNeighborhood.toLowerCase();
+      return this.deliveryZones.some(z =>
+        (z.neighborhoods || []).some(nb => nb.toLowerCase() === n)
+      );
+    },
     get allNeighborhoods() {
       if (this.neighborhoodsMaster.length > 0) return this.neighborhoodsMaster;
       const seen = new Set();
@@ -266,16 +276,6 @@ function app() {
              this.customerNeighborhood.trim().length > 0 &&
              this.customerCity.trim().length > 0 &&
              this.customerState.trim().length === 2;
-    },
-
-    onNeighborhoodSelect(val) {
-      if (val === '__outro__') {
-        this.customerNeighborhoodIsOther = true;
-        this.customerNeighborhood = '';
-      } else {
-        this.customerNeighborhoodIsOther = false;
-        this.customerNeighborhood = val;
-      }
     },
 
     // ── Methods ─────────────────────────────
