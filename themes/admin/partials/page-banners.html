@@ -87,28 +87,30 @@
   </div>
 
   <!-- Modal novo/editar -->
-  <div x-show="bannerModal"
-       style="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:900;display:flex;align-items:center;justify-content:center;"
+  <div class="modal-overlay" x-show="bannerModal" style="display:none;" x-transition
        @click.self="bannerModal = false">
-    <div style="background:var(--card);border-radius:12px;padding:24px;width:100%;max-width:440px;box-shadow:0 8px 40px rgba(0,0,0,.3);">
-      <h3 style="margin:0 0 20px;" x-text="editingBanner.id ? 'Editar Banner' : 'Novo Banner'"></h3>
-      <div style="display:flex;flex-direction:column;gap:14px;">
-        <div>
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-header">
+        <h3 x-text="editingBanner.id ? 'Editar Banner' : 'Novo Banner'"></h3>
+        <button @click="bannerModal = false"><i class="ph ph-x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
           <label class="form-label">Título <span style="color:var(--muted);font-weight:400;">(alt text, opcional)</span></label>
           <input class="form-input" type="text" placeholder="Ex: Promoção de Aniversário"
                  x-model="editingBanner.title" />
         </div>
-        <div>
+        <div class="form-group">
           <label class="form-label">Link ao clicar <span style="color:var(--muted);font-weight:400;">(opcional)</span></label>
           <input class="form-input" type="text" placeholder="Ex: https://... ou /cardapio#pizzas"
                  x-model="editingBanner.link_url" />
         </div>
-        <div>
+        <div class="form-group">
           <label class="form-label">Ordem de exibição</label>
           <input class="form-input" type="number" min="0" max="99" x-model.number="editingBanner.sort_order" style="width:80px;" />
         </div>
       </div>
-      <div style="display:flex;gap:10px;margin-top:24px;justify-content:flex-end;">
+      <div class="modal-footer">
         <button class="btn btn-ghost" @click="bannerModal = false">Cancelar</button>
         <button class="btn btn-primary" @click="saveBanner()" :disabled="saving.banner">
           <span x-text="saving.banner ? 'Salvando…' : 'Salvar'"></span>
