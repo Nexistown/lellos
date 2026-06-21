@@ -6,8 +6,7 @@
      style="position:relative;overflow:hidden;background:#111;width:100%;user-select:none;">
 
   <!-- slides -->
-  <div style="display:flex;transition:transform 0.45s cubic-bezier(.4,0,.2,1);"
-       :style="'transform: translateX(-' + (current * 100) + '%)'">
+  <div :style="'display:flex;transition:transform 0.45s cubic-bezier(.4,0,.2,1);transform:translateX(-' + (current * 100) + '%)'">
     <template x-for="(b, i) in promoBanners" :key="b.id">
       <div style="flex:0 0 100%;min-width:0;">
         <template x-if="b.link_url">
