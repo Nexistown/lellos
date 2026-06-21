@@ -140,6 +140,7 @@ Falha no MP **não** quebra checkout — log warn e segue. Cliente vê tela de c
 
 ## Painel admin
 
+- **Sem estilo inline no admin.** Sempre usar as classes CSS do tema (`modal-overlay`, `modal`, `modal-header`, `modal-body`, `modal-footer`, `form-group`, `form-label`, `form-input`, `btn`, `btn-primary`, `btn-ghost`, `btn-sm`, `page-header`, `page-title`). Estilo inline causou bug real: `x-show` + `display:flex` inline — Alpine sobrescreve para `display:block` ao mostrar, quebrando centramento de modal.
 - Alpine consome APIs `/admin/api/*` reais; mocks removidos.
 - Polling a cada 30s em pedidos novos com toast.
 - `topbar` calcula `storeOpen` no client a partir de `business_hours` carregadas no boot (não pinga server).
