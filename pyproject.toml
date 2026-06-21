@@ -36,6 +36,7 @@ dev = [
   migrate = "python -m scripts.migrate"
   create-admin = "python -m scripts.create_admin"
   seed = "python -m scripts.seed"
+  fetch-neighborhoods = "python -m scripts.fetch_neighborhoods"
   test = "pytest"
   coverage = { shell = "coverage run -m pytest && coverage report -m" }
 

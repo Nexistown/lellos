@@ -63,6 +63,7 @@ function admin() {
     pizzaSizes: [],
     pizzaEdges: [],
     deliveryZones: [],
+    neighborhoodsMaster: [],
     sizeModal: false,
     edgeModal: false,
     zoneModal: false,
@@ -494,23 +495,53 @@ function admin() {
     },
     async loadDeliveryZones() {
       this.loading.zones = true;
-      try { this.deliveryZones = await api('GET', '/admin/api/delivery-zones'); }
+      try {
+        const [zones, master] = await Promise.all([
+          api('GET', '/admin/api/delivery-zones'),
+          fetch('/api/neighborhoods').then(r => r.json()).catch(() => []),
+        ]);
+        this.deliveryZones = zones;
+        this.neighborhoodsMaster = Array.isArray(master) ? master : [];
+      }
       catch (e) { this.errors.zones = e.message; }
       finally { this.loading.zones = false; }
     },
     openNewZone() {
-      this.editingZone = { id: null, name: '', fee: '0.00', free_delivery_min: '0.00', active: true, neighborhoods: '' };
+      this.editingZone = { id: null, name: '', fee: '0.00', free_delivery_min: '0.00', active: true, neighborhoods: [], _tagInput: '', _cepInput: '', _cepLoading: false };
       this.zoneModal = true;
     },
     openEditZone(z) {
-      this.editingZone = { ...z, neighborhoods: (z.neighborhoods || []).join('\n') };
+      this.editingZone = { ...z, neighborhoods: [...(z.neighborhoods || [])], _tagInput: '', _cepInput: '', _cepLoading: false };
       this.zoneModal = true;
+    },
+    addZoneTag() {
+      const name = (this.editingZone._tagInput || '').trim();
+      if (!name || this.editingZone.neighborhoods.includes(name)) { this.editingZone._tagInput = ''; return; }
+      this.editingZone.neighborhoods.push(name);
+      this.editingZone._tagInput = '';
+    },
+    removeZoneTag(name) {
+      this.editingZone.neighborhoods = this.editingZone.neighborhoods.filter(n => n !== name);
+    },
+    async lookupZoneCep() {
+      const cep = (this.editingZone._cepInput || '').replace(/\D/g, '');
+      if (cep.length !== 8) return;
+      this.editingZone._cepLoading = true;
+      try {
+        const res = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+        const d = await res.json();
+        if (d.erro || !d.bairro) { this.showToast({ type: 'error', icon: 'ph ph-warning', title: 'CEP não encontrado ou sem bairro' }); return; }
+        if (!this.editingZone.neighborhoods.includes(d.bairro)) this.editingZone.neighborhoods.push(d.bairro);
+        this.editingZone._cepInput = '';
+        this.showToast({ type: 'success', icon: 'ph ph-check-circle', title: 'Bairro adicionado', message: d.bairro });
+      } catch {
+        this.showToast({ type: 'error', icon: 'ph ph-warning', title: 'Erro ao buscar CEP' });
+      } finally { this.editingZone._cepLoading = false; }
     },
     async saveZone() {
       this.saving.zone = true;
       try {
-        const neighborhoods = (this.editingZone.neighborhoods || '')
-          .split('\n').map(s => s.trim()).filter(Boolean);
+        const neighborhoods = this.editingZone.neighborhoods;
         const body = {
           name: (this.editingZone.name || '').trim(),
           fee: String(this.editingZone.fee || '0'),

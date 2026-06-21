@@ -94,10 +94,12 @@ function app() {
     customerNumber:       persistedCustomer?.number || '',
     customerComplement:   persistedCustomer?.complement || '',
     customerNeighborhood: persistedCustomer?.neighborhood || '',
+    customerNeighborhoodIsOther: false,
     customerCity:         persistedCustomer?.city || '',
     customerState:        persistedCustomer?.state || '',
     cepLoading:           false,
     deliveryZones:        [],
+    neighborhoodsMaster:  [],
     mercadoPagoUrl: 'https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=SEU_ID_AQUI',
 
     // dialog
@@ -135,7 +137,15 @@ function app() {
        'customerComplement','customerNeighborhood','customerCity','customerState']
         .forEach(k => this.$watch(k, persistCustomer));
       try {
-        this.deliveryZones = await fetch('/api/delivery-zones').then(r => r.json());
+        const [zones, master] = await Promise.all([
+          fetch('/api/delivery-zones').then(r => r.json()),
+          fetch('/api/neighborhoods').then(r => r.json()),
+        ]);
+        this.deliveryZones = zones;
+        this.neighborhoodsMaster = Array.isArray(master) ? master : [];
+        if (this.customerNeighborhood && !this.allNeighborhoods.includes(this.customerNeighborhood)) {
+          this.customerNeighborhoodIsOther = true;
+        }
       } catch {}
       const resetEdge = () => {
         if (!this.availableEdgeIds.includes(Number(this.selectedEdgeId))) {
@@ -164,7 +174,7 @@ function app() {
       const n = (this.customerNeighborhood || '').trim().toLowerCase();
       if (n && this.deliveryZones.length > 0) {
         const zone = this.deliveryZones.find(z =>
-          z.active && (z.neighborhoods || []).some(nb => nb.toLowerCase() === n)
+          (z.neighborhoods || []).some(nb => nb.toLowerCase() === n)
         );
         if (zone) {
           const freeMin = Number(zone.free_delivery_min || 0);
@@ -176,6 +186,14 @@ function app() {
       return this.deliveryFeeRaw;
     },
     get cartTotal() { return this.cartSubtotal + this.deliveryFee; },
+    get allNeighborhoods() {
+      if (this.neighborhoodsMaster.length > 0) return this.neighborhoodsMaster;
+      const seen = new Set();
+      for (const z of this.deliveryZones) {
+        for (const nb of (z.neighborhoods || [])) seen.add(nb);
+      }
+      return [...seen].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    },
 
     selectedCatObj() { return this.menu[this.selectedCat] || null; },
     selectedHasSizes() {
@@ -248,6 +266,16 @@ function app() {
              this.customerNeighborhood.trim().length > 0 &&
              this.customerCity.trim().length > 0 &&
              this.customerState.trim().length === 2;
+    },
+
+    onNeighborhoodSelect(val) {
+      if (val === '__outro__') {
+        this.customerNeighborhoodIsOther = true;
+        this.customerNeighborhood = '';
+      } else {
+        this.customerNeighborhoodIsOther = false;
+        this.customerNeighborhood = val;
+      }
     },
 
     // ── Methods ─────────────────────────────
@@ -375,7 +403,16 @@ function app() {
         const d = await res.json();
         if (d.erro) return;
         if (d.logradouro) this.customerStreet = d.logradouro;
-        if (d.bairro)     this.customerNeighborhood = d.bairro;
+        if (d.bairro) {
+          const canonical = this.allNeighborhoods.find(nb => nb.toLowerCase() === d.bairro.toLowerCase());
+          if (canonical) {
+            this.customerNeighborhoodIsOther = false;
+            this.customerNeighborhood = canonical;
+          } else {
+            this.customerNeighborhoodIsOther = true;
+            this.customerNeighborhood = d.bairro;
+          }
+        }
         if (d.localidade) this.customerCity = d.localidade;
         if (d.uf)         this.customerState = d.uf;
       } catch {} finally { this.cepLoading = false; }

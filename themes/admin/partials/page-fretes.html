@@ -74,9 +74,35 @@
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Bairros atendidos <span style="color:var(--muted);font-weight:400;">(um por linha)</span></label>
-          <textarea class="form-input" rows="6" x-model="editingZone.neighborhoods"
-                    placeholder="Jardim das Rosas&#10;Centro&#10;Vila Nova" style="resize:vertical;font-size:13px;"></textarea>
+          <label class="form-label">Bairros atendidos</label>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--bg-card);min-height:44px;">
+            <template x-for="nb in editingZone.neighborhoods" :key="nb">
+              <span class="tag" style="background:var(--bg);border:1px solid var(--border);display:inline-flex;align-items:center;gap:4px;padding:4px 10px;">
+                <span x-text="nb"></span>
+                <button type="button" @click="removeZoneTag(nb)" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:16px;line-height:1;padding:0;">&times;</button>
+              </span>
+            </template>
+            <input type="text" x-model="editingZone._tagInput" list="neighborhoods-datalist"
+                   @keydown.enter.prevent="addZoneTag()"
+                   @keydown.188.prevent="addZoneTag()"
+                   placeholder="Digite um bairro e pressione Enter…"
+                   style="border:none;outline:none;background:transparent;font-size:13px;min-width:180px;flex:1;padding:4px;" />
+            <datalist id="neighborhoods-datalist">
+              <template x-for="nb in neighborhoodsMaster" :key="nb">
+                <option :value="nb"></option>
+              </template>
+            </datalist>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:8px;align-items:center;">
+            <input type="text" x-model="editingZone._cepInput" placeholder="CEP para buscar bairro"
+                   maxlength="9" class="form-input" style="font-size:12px;width:150px;"
+                   @keydown.enter.prevent="lookupZoneCep()" />
+            <button type="button" class="btn btn-ghost btn-sm" @click="lookupZoneCep()" :disabled="editingZone._cepLoading">
+              <i class="ph ph-magnifying-glass"></i>
+              <span x-text="editingZone._cepLoading ? 'Buscando…' : 'Buscar pelo CEP'"></span>
+            </button>
+          </div>
+          <p style="font-size:11px;color:var(--muted);margin:4px 0 0;">Digite + Enter para adicionar, ou busque pelo CEP.</p>
         </div>
       </div>
       <div class="modal-footer">

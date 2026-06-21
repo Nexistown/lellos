@@ -1,10 +1,12 @@
 import os
+import time
 
 from starlette.templating import Jinja2Templates
 
 from source.boot.config import CONF_VIEW_PATH
 
-_STATIC_VER = os.getenv("APP_VERSION", "dev")
+_APP_VERSION = os.getenv("APP_VERSION", "")
+_STATIC_VER = _APP_VERSION if _APP_VERSION else str(int(time.time()))
 
 
 class View:

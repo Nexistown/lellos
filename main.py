@@ -40,6 +40,7 @@ from source.app.admin.report import Report
 from source.app.admin.settings import Settings
 from source.app.admin.summary import SummaryController
 from source.app.delivery_zones import DeliveryZonesPublic
+from source.app.neighborhoods import NeighborhoodsPublic
 from source.app.health import Health
 from source.app.products import Products
 from source.app.web import Web
@@ -76,6 +77,9 @@ app.add_api_route("/api/products", products.index, methods=["GET"])
 
 delivery_zones_public = DeliveryZonesPublic()
 app.add_api_route("/api/delivery-zones", delivery_zones_public.index, methods=["GET"])
+
+neighborhoods_public = NeighborhoodsPublic()
+app.add_api_route("/api/neighborhoods", neighborhoods_public.index, methods=["GET"])
 
 # --- WEBHOOK ---
 webhook = Webhook()

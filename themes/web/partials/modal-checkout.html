@@ -85,7 +85,29 @@
           </div>
           <div>
             <label class="form-label">Bairro</label>
-            <input class="form-input" type="text" placeholder="Centro" x-model="customerNeighborhood" />
+            <template x-if="allNeighborhoods.length > 0 && !customerNeighborhoodIsOther">
+              <select class="form-input"
+                      :value="customerNeighborhood"
+                      @change="onNeighborhoodSelect($event.target.value)">
+                <option value="">Selecione o bairro…</option>
+                <template x-for="nb in allNeighborhoods" :key="nb">
+                  <option :value="nb" x-text="nb"></option>
+                </template>
+                <option value="__outro__">Outro (não listado)</option>
+              </select>
+            </template>
+            <template x-if="allNeighborhoods.length === 0 || customerNeighborhoodIsOther">
+              <div>
+                <template x-if="customerNeighborhoodIsOther && allNeighborhoods.length > 0">
+                  <button type="button"
+                          @click="customerNeighborhoodIsOther = false; customerNeighborhood = '';"
+                          style="font-size:12px;color:var(--red);background:none;border:none;cursor:pointer;padding:0 0 6px 0;display:block;">
+                    ← Voltar para a lista de bairros
+                  </button>
+                </template>
+                <input class="form-input" type="text" placeholder="Centro" x-model="customerNeighborhood" />
+              </div>
+            </template>
           </div>
           <div style="display:grid;grid-template-columns:1fr 70px;gap:8px;">
             <div>
