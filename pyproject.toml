@@ -37,6 +37,7 @@ dev = [
   create-admin = "python -m scripts.create_admin"
   seed = "python -m scripts.seed"
   fetch-neighborhoods = "python -m scripts.fetch_neighborhoods"
+  import-catalog = "python -m scripts.import_catalog"
   test = "pytest"
   coverage = { shell = "coverage run -m pytest && coverage report -m" }
 
