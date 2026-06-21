@@ -1004,12 +1004,47 @@ function admin() {
       } finally { this.loading.banners = false; }
     },
     openNewBanner() {
-      this.editingBanner = { id: null, title: '', link_url: '', sort_order: this.banners.length, active: 1 };
+      this.editingBanner = { id: null, title: '', link_url: '', sort_order: this.banners.length, active: 1, _preview: null, _file: null, _uploading: false };
       this.bannerModal = true;
     },
     openEditBanner(b) {
-      this.editingBanner = { ...b };
+      this.editingBanner = { ...b, _preview: null, _file: null, _uploading: false };
       this.bannerModal = true;
+    },
+    setBannerFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      this.editingBanner._file = file;
+      const reader = new FileReader();
+      reader.onload = e => { this.editingBanner._preview = e.target.result; };
+      reader.readAsDataURL(file);
+    },
+    handleBannerPaste(event) {
+      if (!this.bannerModal) return;
+      const items = event.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          this.editingBanner._file = file;
+          const reader = new FileReader();
+          reader.onload = e => { this.editingBanner._preview = e.target.result; };
+          reader.readAsDataURL(file);
+          event.preventDefault();
+          break;
+        }
+      }
+    },
+    async _uploadBannerImageFile(bannerId, file) {
+      const form = new FormData();
+      form.append('file', file);
+      const res = await fetch(`/admin/api/banners/${bannerId}/image`, {
+        method: 'POST',
+        headers: { 'X-CSRF-Token': CSRF_TOKEN },
+        body: form,
+      });
+      if (!res.ok) { const err = await res.json(); throw err; }
+      return await res.json();
     },
     async saveBanner() {
       this.saving.banner = true;
@@ -1020,13 +1055,23 @@ function admin() {
           sort_order: this.editingBanner.sort_order ?? 0,
           active: this.editingBanner.active ?? 1,
         };
+        let banner;
         if (this.editingBanner.id) {
-          const updated = await api('PATCH', `/admin/api/banners/${this.editingBanner.id}`, payload);
-          const idx = this.banners.findIndex(b => b.id === updated.id);
-          if (idx !== -1) this.banners[idx] = { ...this.banners[idx], ...updated };
+          banner = await api('PATCH', `/admin/api/banners/${this.editingBanner.id}`, payload);
+          const idx = this.banners.findIndex(b => b.id === banner.id);
+          if (idx !== -1) this.banners[idx] = { ...this.banners[idx], ...banner, _uploading: false };
+          banner = this.banners.find(b => b.id === banner.id) || banner;
         } else {
-          const created = await api('POST', '/admin/api/banners', payload);
-          this.banners.push({ ...created, _uploading: false });
+          banner = await api('POST', '/admin/api/banners', payload);
+          banner = { ...banner, _uploading: false };
+          this.banners.push(banner);
+        }
+        if (this.editingBanner._file) {
+          banner._uploading = true;
+          try {
+            const data = await this._uploadBannerImageFile(banner.id, this.editingBanner._file);
+            banner.image_url = data.image_url + '?v=' + Date.now();
+          } finally { banner._uploading = false; }
         }
         this.bannerModal = false;
       } catch (e) {
@@ -1081,15 +1126,7 @@ function admin() {
       if (!file) return;
       b._uploading = true;
       try {
-        const form = new FormData();
-        form.append('file', file);
-        const res = await fetch(`/admin/api/banners/${b.id}/image`, {
-          method: 'POST',
-          headers: { 'X-CSRF-Token': CSRF_TOKEN },
-          body: form,
-        });
-        if (!res.ok) { const err = await res.json(); throw err; }
-        const data = await res.json();
+        const data = await this._uploadBannerImageFile(b.id, file);
         b.image_url = data.image_url + '?v=' + Date.now();
       } catch (e) {
         this.showToast({ type: 'error', icon: 'ph ph-warning', title: 'Erro no upload', message: e.detail || e.message || 'Falha ao enviar imagem' });

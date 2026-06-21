@@ -27,7 +27,7 @@ class BannersAdmin(Controller):
 
     async def create(self, request: Request, payload: BannerPayload):
         b = Banner()
-        b.image_url = ""
+        b.image_url = None
         b.title = payload.title or None
         b.link_url = payload.link_url or None
         b.sort_order = payload.sort_order

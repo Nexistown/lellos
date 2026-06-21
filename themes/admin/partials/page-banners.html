@@ -26,24 +26,20 @@
        style="display:flex;flex-direction:column;gap:12px;">
     <template x-for="(b, idx) in banners" :key="b.id">
       <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;display:flex;align-items:stretch;gap:0;">
-        <!-- Thumbnail / upload zone -->
-        <label :for="'banner-img-' + b.id"
-               style="flex:0 0 180px;cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;background:#111;overflow:hidden;min-height:90px;">
+        <!-- Thumbnail -->
+        <div style="flex:0 0 180px;position:relative;display:flex;align-items:center;justify-content:center;background:#111;overflow:hidden;min-height:90px;">
           <img x-show="b.image_url" :src="b.image_url" alt=""
                style="width:180px;height:90px;object-fit:cover;display:block;" />
           <div x-show="!b.image_url"
                style="display:flex;flex-direction:column;align-items:center;gap:4px;color:#666;font-size:12px;">
-            <i class="ph ph-upload" style="font-size:24px;"></i>
-            <span>Enviar imagem</span>
+            <i class="ph ph-image" style="font-size:24px;"></i>
+            <span>Sem imagem</span>
           </div>
           <div x-show="b._uploading"
                style="position:absolute;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;">
             <i class="ph ph-spinner" style="color:#fff;font-size:24px;animation:spin 1s linear infinite;"></i>
           </div>
-          <input :id="'banner-img-' + b.id" type="file" accept="image/jpeg,image/png,image/webp"
-                 style="display:none;"
-                 @change="uploadBannerImage(b, $event)" />
-        </label>
+        </div>
 
         <!-- Info -->
         <div style="flex:1;padding:12px 16px;display:flex;flex-direction:column;gap:6px;justify-content:center;">
@@ -88,13 +84,40 @@
 
   <!-- Modal novo/editar -->
   <div class="modal-overlay" x-show="bannerModal" style="display:none;" x-transition
-       @click.self="bannerModal = false">
-    <div class="modal" style="max-width:440px;">
+       @click.self="bannerModal = false"
+       @paste.window="handleBannerPaste($event)">
+    <div class="modal" style="max-width:500px;">
       <div class="modal-header">
         <h3 x-text="editingBanner.id ? 'Editar Banner' : 'Novo Banner'"></h3>
         <button @click="bannerModal = false"><i class="ph ph-x"></i></button>
       </div>
       <div class="modal-body">
+
+        <!-- Zona de imagem: paste ou clique -->
+        <div class="form-group">
+          <label class="form-label">
+            Imagem
+            <span style="color:var(--muted);font-weight:400;">(cole com Ctrl+V ou clique para arquivo)</span>
+          </label>
+          <label for="banner-modal-file"
+                 style="display:block;cursor:pointer;border:2px dashed var(--border);border-radius:8px;overflow:hidden;min-height:120px;background:#111;position:relative;">
+            <img x-show="editingBanner._preview || editingBanner.image_url"
+                 :src="editingBanner._preview || editingBanner.image_url"
+                 style="width:100%;max-height:200px;object-fit:cover;display:block;" />
+            <div x-show="!editingBanner._preview && !editingBanner.image_url"
+                 style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--muted);">
+              <i class="ph ph-upload-simple" style="font-size:32px;"></i>
+              <span style="font-size:13px;">Clique ou cole uma imagem (Ctrl+V)</span>
+            </div>
+            <div x-show="editingBanner._uploading"
+                 style="position:absolute;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;">
+              <i class="ph ph-spinner" style="color:#fff;font-size:28px;animation:spin 1s linear infinite;"></i>
+            </div>
+          </label>
+          <input id="banner-modal-file" type="file" accept="image/jpeg,image/png,image/webp"
+                 style="display:none;" @change="setBannerFile($event)" />
+        </div>
+
         <div class="form-group">
           <label class="form-label">Título <span style="color:var(--muted);font-weight:400;">(alt text, opcional)</span></label>
           <input class="form-input" type="text" placeholder="Ex: Promoção de Aniversário"
