@@ -13,6 +13,9 @@
       <span class="nav-badge" x-text="pendingCount" x-show="pendingCount > 0"></span>
     </div>
     <div class="nav-section">Cardápio</div>
+    <div class="nav-item" :class="page === 'banners' ? 'active' : ''" @click="page = 'banners'; loadBanners()">
+      <i class="ph ph-images"></i> Banners
+    </div>
     <div class="nav-item" :class="page === 'produtos' ? 'active' : ''" @click="page = 'produtos'">
       <i class="ph ph-storefront"></i> Produtos
     </div>

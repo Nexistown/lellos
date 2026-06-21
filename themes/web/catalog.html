@@ -7,8 +7,10 @@
 <script id="menu-data" type="application/json">{{ menu_json | safe }}</script>
 <script id="store-status" type="application/json">{{ store_status_json | safe }}</script>
 <script id="store-config" type="application/json">{{ store_config_json | safe }}</script>
+<script id="banners-data" type="application/json">{{ banners_json | safe }}</script>
 <div x-data="app()">
   {% include "web/partials/header.html" %}
+  {% include "web/partials/banner-carousel.html" %}
   {% include "web/partials/banner.html" %}
 
   <div class="page" :class="cartCount > 0 ? 'spacer-pb' : ''">

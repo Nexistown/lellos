@@ -1,0 +1,119 @@
+<div x-show="page === 'banners'">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Banners Promocionais</h1>
+      <p style="color:var(--muted);font-size:13px;margin-top:2px;">Imagens exibidas no carrossel do cardápio público. Recomendado: 1200×400px.</p>
+    </div>
+    <button class="btn btn-primary btn-sm" @click="openNewBanner()">
+      <i class="ph ph-plus"></i> Novo Banner
+    </button>
+  </div>
+
+  <!-- Loading -->
+  <div x-show="loading.banners" style="text-align:center;padding:40px;color:var(--muted);">
+    <i class="ph ph-spinner" style="animation:spin 1s linear infinite;font-size:24px;"></i>
+  </div>
+
+  <!-- Empty -->
+  <div x-show="!loading.banners && banners.length === 0"
+       style="text-align:center;padding:60px 20px;color:var(--muted);">
+    <i class="ph ph-image" style="font-size:48px;margin-bottom:12px;display:block;"></i>
+    Nenhum banner cadastrado. Clique em <strong>Novo Banner</strong> para começar.
+  </div>
+
+  <!-- List -->
+  <div x-show="!loading.banners && banners.length > 0"
+       style="display:flex;flex-direction:column;gap:12px;">
+    <template x-for="(b, idx) in banners" :key="b.id">
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;display:flex;align-items:stretch;gap:0;">
+        <!-- Thumbnail / upload zone -->
+        <label :for="'banner-img-' + b.id"
+               style="flex:0 0 180px;cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;background:#111;overflow:hidden;min-height:90px;">
+          <img x-show="b.image_url" :src="b.image_url" alt=""
+               style="width:180px;height:90px;object-fit:cover;display:block;" />
+          <div x-show="!b.image_url"
+               style="display:flex;flex-direction:column;align-items:center;gap:4px;color:#666;font-size:12px;">
+            <i class="ph ph-upload" style="font-size:24px;"></i>
+            <span>Enviar imagem</span>
+          </div>
+          <div x-show="b._uploading"
+               style="position:absolute;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;">
+            <i class="ph ph-spinner" style="color:#fff;font-size:24px;animation:spin 1s linear infinite;"></i>
+          </div>
+          <input :id="'banner-img-' + b.id" type="file" accept="image/jpeg,image/png,image/webp"
+                 style="display:none;"
+                 @change="uploadBannerImage(b, $event)" />
+        </label>
+
+        <!-- Info -->
+        <div style="flex:1;padding:12px 16px;display:flex;flex-direction:column;gap:6px;justify-content:center;">
+          <div style="font-weight:600;font-size:14px;color:var(--text);" x-text="b.title || '(sem título)'"></div>
+          <div x-show="b.link_url" style="font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:300px;" x-text="b.link_url"></div>
+          <div style="font-size:12px;color:var(--muted);">Ordem: <span x-text="b.sort_order"></span></div>
+        </div>
+
+        <!-- Actions -->
+        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;border-left:1px solid var(--border);">
+          <!-- Active toggle -->
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;color:var(--muted);">
+            <input type="checkbox" :checked="b.active === 1"
+                   @change="toggleBannerActive(b)"
+                   style="accent-color:var(--green);" />
+            Ativo
+          </label>
+          <!-- Move up/down -->
+          <div style="display:flex;gap:4px;">
+            <button class="btn btn-ghost btn-sm" :disabled="idx === 0" @click="moveBannerUp(idx)"
+                    title="Mover para cima">
+              <i class="ph ph-caret-up"></i>
+            </button>
+            <button class="btn btn-ghost btn-sm" :disabled="idx === banners.length - 1" @click="moveBannerDown(idx)"
+                    title="Mover para baixo">
+              <i class="ph ph-caret-down"></i>
+            </button>
+          </div>
+          <!-- Edit -->
+          <button class="btn btn-ghost btn-sm" @click="openEditBanner(b)" title="Editar">
+            <i class="ph ph-pencil"></i>
+          </button>
+          <!-- Delete -->
+          <button class="btn btn-ghost btn-sm" style="color:var(--red);"
+                  @click="deleteBanner(b)" title="Excluir">
+            <i class="ph ph-trash"></i>
+          </button>
+        </div>
+      </div>
+    </template>
+  </div>
+
+  <!-- Modal novo/editar -->
+  <div x-show="bannerModal"
+       style="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:900;display:flex;align-items:center;justify-content:center;"
+       @click.self="bannerModal = false">
+    <div style="background:var(--card);border-radius:12px;padding:24px;width:100%;max-width:440px;box-shadow:0 8px 40px rgba(0,0,0,.3);">
+      <h3 style="margin:0 0 20px;" x-text="editingBanner.id ? 'Editar Banner' : 'Novo Banner'"></h3>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div>
+          <label class="form-label">Título <span style="color:var(--muted);font-weight:400;">(alt text, opcional)</span></label>
+          <input class="form-input" type="text" placeholder="Ex: Promoção de Aniversário"
+                 x-model="editingBanner.title" />
+        </div>
+        <div>
+          <label class="form-label">Link ao clicar <span style="color:var(--muted);font-weight:400;">(opcional)</span></label>
+          <input class="form-input" type="text" placeholder="Ex: https://... ou /cardapio#pizzas"
+                 x-model="editingBanner.link_url" />
+        </div>
+        <div>
+          <label class="form-label">Ordem de exibição</label>
+          <input class="form-input" type="number" min="0" max="99" x-model.number="editingBanner.sort_order" style="width:80px;" />
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:24px;justify-content:flex-end;">
+        <button class="btn btn-ghost" @click="bannerModal = false">Cancelar</button>
+        <button class="btn btn-primary" @click="saveBanner()" :disabled="saving.banner">
+          <span x-text="saving.banner ? 'Salvando…' : 'Salvar'"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

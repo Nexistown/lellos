@@ -13,6 +13,7 @@ from source.boot.helpers import (
     transform_to_float,
 )
 from source.core.controller import Controller
+from source.models.banner import Banner
 from source.models.category import Category
 from source.models.customer import Customer
 from source.models.order import Order
@@ -107,6 +108,16 @@ class Web(Controller):
                 if has_zones:
                     delivery_banner += " · varia por bairro"
 
+        banner_rows = await Banner().find("active = 1").order("sort_order ASC, id ASC").fetch(all=True)
+        banners_json = json.dumps(
+            [
+                {"id": int(b.id), "title": b.title, "image_url": b.image_url, "link_url": b.link_url}
+                for b in banner_rows
+                if b.image_url
+            ],
+            ensure_ascii=False,
+        )
+
         return self._view.render(
             request,
             "web/catalog.html",
@@ -123,6 +134,7 @@ class Web(Controller):
                     },
                     ensure_ascii=False,
                 ),
+                "banners_json": banners_json,
             },
         )
 

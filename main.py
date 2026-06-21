@@ -27,6 +27,7 @@ async def lifespan(app: FastAPI):
     await driver.disconnect()
     _log.info("pool encerrado")
 
+from source.app.admin.banners import BannersAdmin
 from source.app.admin.delivery_zones import DeliveryZones
 from source.app.admin.login import Login
 from source.app.admin.business_hours import BusinessHours
@@ -39,6 +40,7 @@ from source.app.admin.products import ProductsAdmin
 from source.app.admin.report import Report
 from source.app.admin.settings import Settings
 from source.app.admin.summary import SummaryController
+from source.app.banners import BannersPublic
 from source.app.delivery_zones import DeliveryZonesPublic
 from source.app.neighborhoods import NeighborhoodsPublic
 from source.app.health import Health
@@ -81,6 +83,9 @@ app.add_api_route("/api/delivery-zones", delivery_zones_public.index, methods=["
 neighborhoods_public = NeighborhoodsPublic()
 app.add_api_route("/api/neighborhoods", neighborhoods_public.index, methods=["GET"])
 
+banners_public = BannersPublic()
+app.add_api_route("/api/banners", banners_public.index, methods=["GET"])
+
 # --- WEBHOOK ---
 webhook = Webhook()
 app.add_api_route("/webhook/mercadopago", webhook.mercadopago, methods=["POST"])
@@ -99,6 +104,7 @@ admin_pizza_sizes = PizzaSizes()
 admin_pizza_edges = PizzaEdges()
 admin_product_edges = ProductEdges()
 admin_delivery_zones = DeliveryZones()
+admin_banners = BannersAdmin()
 
 async def _admin_login_post(
     request: Request,
@@ -172,5 +178,11 @@ admin_router.add_api_route("/api/delivery-zones", admin_delivery_zones.index, me
 admin_router.add_api_route("/api/delivery-zones", admin_delivery_zones.store, methods=["POST"], status_code=201)
 admin_router.add_api_route("/api/delivery-zones/{id}", admin_delivery_zones.update, methods=["PATCH"])
 admin_router.add_api_route("/api/delivery-zones/{id}", admin_delivery_zones.destroy, methods=["DELETE"], status_code=204)
+
+admin_router.add_api_route("/api/banners", admin_banners.index, methods=["GET"])
+admin_router.add_api_route("/api/banners", admin_banners.create, methods=["POST"], status_code=201)
+admin_router.add_api_route("/api/banners/{id}", admin_banners.update, methods=["PATCH"])
+admin_router.add_api_route("/api/banners/{id}", admin_banners.delete, methods=["DELETE"], status_code=204)
+admin_router.add_api_route("/api/banners/{id}/image", admin_banners.image, methods=["POST"])
 
 app.include_router(admin_router, prefix="/admin")

@@ -50,8 +50,8 @@ function admin() {
   return {
     page: 'dashboard',
     currentTime: '',
-    loading: { summary: false, orders: false, products: false, reports: false, settings: false, hours: false, sizes: false, edges: false, zones: false },
-    saving: { product: false, order: false, settings: false, hours: false, image: false, size: false, edge: false, zone: false, senha: false },
+    loading: { summary: false, orders: false, products: false, reports: false, settings: false, hours: false, sizes: false, edges: false, zones: false, banners: false },
+    saving: { product: false, order: false, settings: false, hours: false, image: false, size: false, edge: false, zone: false, senha: false, banner: false },
     senhaForm: { nova: '', confirma: '' },
     errors: {},
     _audioCtx: null,
@@ -64,6 +64,9 @@ function admin() {
     pizzaEdges: [],
     deliveryZones: [],
     neighborhoodsMaster: [],
+    banners: [],
+    bannerModal: false,
+    editingBanner: {},
     sizeModal: false,
     edgeModal: false,
     zoneModal: false,
@@ -991,6 +994,106 @@ function admin() {
       } catch (e) {
         this.showToast({ type: 'error', icon: 'ph ph-warning', title: 'Erro', message: e.detail || e.message });
       } finally { this.saving.senha = false; }
+    },
+
+    // banners
+    async loadBanners() {
+      this.loading.banners = true;
+      try {
+        this.banners = await api('GET', '/admin/api/banners');
+      } finally { this.loading.banners = false; }
+    },
+    openNewBanner() {
+      this.editingBanner = { id: null, title: '', link_url: '', sort_order: this.banners.length, active: 1 };
+      this.bannerModal = true;
+    },
+    openEditBanner(b) {
+      this.editingBanner = { ...b };
+      this.bannerModal = true;
+    },
+    async saveBanner() {
+      this.saving.banner = true;
+      try {
+        const payload = {
+          title: this.editingBanner.title || null,
+          link_url: this.editingBanner.link_url || null,
+          sort_order: this.editingBanner.sort_order ?? 0,
+          active: this.editingBanner.active ?? 1,
+        };
+        if (this.editingBanner.id) {
+          const updated = await api('PATCH', `/admin/api/banners/${this.editingBanner.id}`, payload);
+          const idx = this.banners.findIndex(b => b.id === updated.id);
+          if (idx !== -1) this.banners[idx] = { ...this.banners[idx], ...updated };
+        } else {
+          const created = await api('POST', '/admin/api/banners', payload);
+          this.banners.push({ ...created, _uploading: false });
+        }
+        this.bannerModal = false;
+      } catch (e) {
+        this.showToast({ type: 'error', icon: 'ph ph-warning', title: 'Erro', message: e.detail || e.message });
+      } finally { this.saving.banner = false; }
+    },
+    async toggleBannerActive(b) {
+      b.active = b.active === 1 ? 0 : 1;
+      try {
+        await api('PATCH', `/admin/api/banners/${b.id}`, {
+          title: b.title, link_url: b.link_url, sort_order: b.sort_order, active: b.active,
+        });
+      } catch (e) {
+        b.active = b.active === 1 ? 0 : 1;
+        this.showToast({ type: 'error', icon: 'ph ph-warning', title: 'Erro', message: e.detail || e.message });
+      }
+    },
+    async deleteBanner(b) {
+      if (!confirm(`Excluir banner "${b.title || b.id}"?`)) return;
+      try {
+        await api('DELETE', `/admin/api/banners/${b.id}`);
+        this.banners = this.banners.filter(x => x.id !== b.id);
+      } catch (e) {
+        this.showToast({ type: 'error', icon: 'ph ph-warning', title: 'Erro', message: e.detail || e.message });
+      }
+    },
+    async _saveBannerOrder() {
+      for (let i = 0; i < this.banners.length; i++) {
+        const b = this.banners[i];
+        if (b.sort_order !== i) {
+          b.sort_order = i;
+          await api('PATCH', `/admin/api/banners/${b.id}`, {
+            title: b.title, link_url: b.link_url, sort_order: i, active: b.active,
+          });
+        }
+      }
+    },
+    async moveBannerUp(idx) {
+      if (idx === 0) return;
+      [this.banners[idx - 1], this.banners[idx]] = [this.banners[idx], this.banners[idx - 1]];
+      this.banners = [...this.banners];
+      await this._saveBannerOrder();
+    },
+    async moveBannerDown(idx) {
+      if (idx === this.banners.length - 1) return;
+      [this.banners[idx], this.banners[idx + 1]] = [this.banners[idx + 1], this.banners[idx]];
+      this.banners = [...this.banners];
+      await this._saveBannerOrder();
+    },
+    async uploadBannerImage(b, event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      b._uploading = true;
+      try {
+        const form = new FormData();
+        form.append('file', file);
+        const res = await fetch(`/admin/api/banners/${b.id}/image`, {
+          method: 'POST',
+          headers: { 'X-CSRF-Token': CSRF_TOKEN },
+          body: form,
+        });
+        if (!res.ok) { const err = await res.json(); throw err; }
+        const data = await res.json();
+        b.image_url = data.image_url + '?v=' + Date.now();
+      } catch (e) {
+        this.showToast({ type: 'error', icon: 'ph ph-warning', title: 'Erro no upload', message: e.detail || e.message || 'Falha ao enviar imagem' });
+      } finally { b._uploading = false; }
     },
 
     // toasts
