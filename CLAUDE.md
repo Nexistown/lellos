@@ -19,6 +19,8 @@ main.py                       # bootstrap FastAPI + rotas
 source/
   app/                        # controllers
     web.py, webhook.py, products.py
+    neighborhoods.py          # GET /api/neighborhoods (público)
+    delivery_zones.py         # GET /api/delivery-zones (público)
     admin/                    # rotas /admin/* (auth + CSRF)
     schemas/                  # Pydantic (checkout, admin)
   boot/config.py              # constantes (cookies, paletas)
@@ -35,7 +37,10 @@ themes/
 shared/assets/                # SVGs/logo (servidos /shared/assets)
 storage/images/               # uploads runtime (gitignored)
 migrations/                   # NNNN_name.sql + .rollback.sql
-scripts/                      # migrate.py, seed.py, create_admin.py, docker-entrypoint.sh
+scripts/
+  migrate.py, seed.py, create_admin.py, docker-entrypoint.sh
+  fetch_neighborhoods.py      # popula tabela `neighborhoods` via ViaCEP
+  import_catalog.py           # importa produtos do catálogo (Anotaí como ref de preço)
 tests/
   unit/                       # sem DB
   integration/                # MariaDB necessário (skip se ausente)
@@ -57,9 +62,12 @@ docs/                         # pt-BR
 |---|---|
 | `poe dev` | db-up + migrate + seed + uvicorn (one-shot dev) |
 | `poe dev-server` | só uvicorn (DB já rodando) |
+| `poe tunnel` | Cloudflare tunnel `lellos-dev` (testes MP e2e) |
 | `poe migrate` | aplica yoyo |
-| `poe seed` | popula categorias, sizes, settings, admin |
+| `poe seed` | popula categorias, tamanhos, bordas, settings, admin |
 | `poe create-admin` | cria admin extra |
+| `poe fetch-neighborhoods` | popula `neighborhoods` via ViaCEP (rodar uma vez por cidade) |
+| `poe import-catalog` | importa produtos do catálogo; `--dry-run`, `--category SLUG` |
 | `poe test` | pytest (unit sempre; integration skip se sem DB) |
 | `poe coverage` | coverage run + report (fail_under=70) |
 | `poe db-up` / `db-down` | sobe/derruba MariaDB |
@@ -128,12 +136,14 @@ Falha no MP **não** quebra checkout — log warn e segue. Cliente vê tela de c
 - `Web.index` injeta `menu_json` em `<script id="menu-data">`. Alpine lê do DOM (sem fetch separado).
 - Cart e customer persistidos em `localStorage` (`lellos:cart`, `lellos:customer`). Pós-checkout só limpa cart.
 - Imagens de produto: `image_url` salva relativa (`/storage/images/...`). Fallback de paleta via `IMAGE_PALETTES` em `boot/config.py`.
+- **Frete por zona**: checkout busca `/api/delivery-zones` + `/api/neighborhoods` no `init()`. Bairro selecionado via `<select>` da lista canônica; frete calculado pelo match com `zone.neighborhoods[]`. Banner exibe "a partir de · varia por bairro" quando há zonas ativas.
 
 ## Painel admin
 
-- Mocks foram removidos — Alpine consome APIs `/admin/api/*` reais.
+- Alpine consome APIs `/admin/api/*` reais; mocks removidos.
 - Polling a cada 30s em pedidos novos com toast.
 - `topbar` calcula `storeOpen` no client a partir de `business_hours` carregadas no boot (não pinga server).
+- **Zonas de frete**: tag-input com datalist de bairros (`neighborhoodsMaster` de `/api/neighborhoods`) + helper de busca por CEP via ViaCEP. Bairros salvos como array JSON no campo `neighborhoods` da zona.
 
 ## Testes
 
@@ -149,9 +159,3 @@ Falha no MP **não** quebra checkout — log warn e segue. Cliente vê tela de c
 - Env de prod: `.env` na VPS (não commitado). `.env.production.example` documenta chaves esperadas.
 - Backups, logs, runbooks: `docs/deploy.md`, `docs/incidents.md`.
 
-## Pendências (ver `docs/todos.md`)
-
-- Fase 6: rate limiting login, validação mime real upload (`python-magic`).
-- Fase 9: backup MariaDB, healthcheck `/healthz`.
-- Fase 10: logging estruturado, métricas, alertas.
-- Backlog: CRUD pizza_sizes, CRUD bordas recheadas (matriz por sabor×tamanho), notificação WhatsApp pro cliente.

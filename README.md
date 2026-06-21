@@ -3,17 +3,16 @@
 Catálogo virtual com checkout integrado ao Mercado Pago e painel administrativo.
 
 - **Backend:** FastAPI + Jinja2 + aiodatalayer (MariaDB)
-- **Frontend:** Alpine.js + HTMX (sem build)
+- **Frontend:** Alpine.js (sem build)
 - **Pagamento:** Mercado Pago (preference + webhook)
 - **Notificações:** Telegram Bot
 - **Deploy:** Docker Compose + Caddy + GitHub Container Registry
 
-Documentação adicional em [`docs/`](docs/):
+Documentação em [`docs/`](docs/):
 - [`docs/deploy.md`](docs/deploy.md) — runbook de deploy (Oracle Cloud + Cloudflare)
 - [`docs/incidents.md`](docs/incidents.md) — runbook de incidentes
 - [`docs/db-access.md`](docs/db-access.md) — acesso remoto ao banco via SSH tunnel
-- [`docs/custos.md`](docs/custos.md) — custos atuais e planejados
-- [`docs/notificacoes-telegram.md`](docs/notificacoes-telegram.md) — plano de notificações
+- [`docs/comparacao_catalogo.md`](docs/comparacao_catalogo.md) — diff iFood × Anotaí (preços e itens)
 - API ao vivo: `GET /docs` (Swagger gerado pelo FastAPI)
 
 ---
@@ -73,10 +72,12 @@ Acessos:
 | `poe db-up` | Sobe MariaDB via `compose.yml` |
 | `poe db-down` | Derruba MariaDB |
 | `poe migrate` | Aplica migrations yoyo (`migrations/*.sql`) |
-| `poe seed` | Popula categorias, tamanhos, settings, admin user |
+| `poe seed` | Popula categorias, tamanhos, bordas, settings, admin user |
 | `poe create-admin` | Cria admin extra (interativo ou via env) |
 | `poe dev-server` | Apenas o uvicorn |
-| `poe tunnel` | Cloudflared tunnel pra `dev.lellosesfiharia.com.br` (testes MP) |
+| `poe tunnel` | Cloudflared tunnel (testes MP e2e localmente) |
+| `poe fetch-neighborhoods` | Popula bairros via ViaCEP (rodar uma vez por cidade/UF) |
+| `poe import-catalog` | Importa produtos do catálogo; suporta `--dry-run` e `--category` |
 
 ### 5. Reset completo do banco local
 
@@ -93,7 +94,7 @@ poe dev
 lellos/
 ├── main.py                  # bootstrap FastAPI + middlewares + rotas
 ├── migrations/              # SQL puro (yoyo-migrations)
-├── scripts/                 # entrypoint, migrate, seed, create_admin
+├── scripts/                 # entrypoint, migrate, seed, create_admin, fetch_neighborhoods, import_catalog
 ├── source/
 │   ├── app/                 # controllers (Web, Webhook, admin/*)
 │   ├── boot/                # helpers, config
