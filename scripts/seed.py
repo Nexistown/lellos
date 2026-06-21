@@ -22,6 +22,7 @@ CATEGORIES = [
     {"slug": "pizzas", "label": "Pizzas", "icon": "pizza.svg", "sort_order": 2},
     {"slug": "combos", "label": "Combos", "icon": "combo.svg", "sort_order": 3},
     {"slug": "bebidas", "label": "Bebidas", "icon": "bebidas.svg", "sort_order": 4},
+    {"slug": "milkshakes", "label": "Milk Shake", "icon": "bebidas.svg", "sort_order": 5},
 ]
 
 PIZZA_SIZES = [
